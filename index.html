@@ -120,6 +120,14 @@
     .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
     .link-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
     .link-row input { margin-bottom: 0; padding: 7px 10px; font-size: 13px; }
+    .link-box {
+      flex: 1; display: flex; align-items: center; gap: 6px;
+      background: var(--input-bg); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 13px;
+      color: #3b82f6; text-decoration: none; font-weight: 500;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .link-box:hover { border-color: #3b82f6; text-decoration: underline; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .mini-timer { display: flex; align-items: center; gap: 4px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
     .mini-timer input { width: 65px; margin: 0; padding: 6px; text-align: center; }
@@ -328,7 +336,6 @@
   async function del(id) {
     if (confirm('Excluir pedido?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
   }
-
   function formatTimeLeft(isoDate) {
     if (!isoDate) return { text: 'Sem alarme', late: false };
     const diffMs = new Date(isoDate).getTime() - Date.now();
@@ -341,6 +348,13 @@
   function formatUrl(url) {
     if (!url) return '';
     return url.startsWith('http://') || url.startsWith('https://') ? url : 'https://' + url;
+  }
+
+  function editLink(id) {
+    document.getElementById('link-view-' + id).classList.add('hidden');
+    const inp = document.getElementById('l-' + id);
+    inp.classList.remove('hidden');
+    inp.focus();
   }
 
   function render() {
@@ -365,7 +379,17 @@
           <span class="badge ${o.status}">${o.status}</span>
         </div>
         <div class="link-row">
-          <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui..." value="${o.link_conversa || ''}">
+          ${safeUrl ? `
+            <div id="link-view-${o.id}" style="display:flex; flex:1; gap:6px; min-width:0;">
+              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="link-box" title="Abrir link em nova aba">
+                🔗 ${o.link_conversa}
+              </a>
+              <button class="sec" style="padding:6px 10px;" onclick="editLink('${o.id}')" title="Editar link">✏️</button>
+            </div>
+            <input type="url" id="l-${o.id}" class="hidden" placeholder="🔗 Cole o link da conversa aqui..." value="${o.link_conversa}">
+          ` : `
+            <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui..." value="">
+          `}
         </div>
         <textarea id="n-${o.id}" rows="2" placeholder="Anotações...">${o.anotacoes || ''}</textarea>
         <div class="actions">
@@ -415,7 +439,8 @@
       o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.25);
     });
   }
-    const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
+
+  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
   w.onmessage = async () => {
     const d = new Date(), day = d.getDay(), h = d.getHours();
     const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
