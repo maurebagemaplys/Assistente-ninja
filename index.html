@@ -40,7 +40,6 @@
       background-image: linear-gradient(var(--overlay), var(--overlay)), url('fundo.png');
       background-size: cover;
       background-position: center;
-      background-attachment: fixed;
       padding: 24px 16px 48px;
     }
 
@@ -224,13 +223,13 @@
 
     .card {
       background: var(--surface);
-      backdrop-filter: blur(10px);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 14px 16px;
       margin-bottom: 10px;
       cursor: pointer;
-      transition: border-color 0.15s;
+      contain: layout style;
+      transition: border-color 0.12s;
     }
 
     .card:hover { border-color: rgba(249, 115, 22, 0.45); }
@@ -403,7 +402,7 @@
   </style>
 </head>
 <body>
-  <div class="version-badge">beta 1.5.4 • 03/12/2026 15:25</div>
+  <div class="version-badge">beta 1.5.5 • 03/12/2026 15:37</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -598,6 +597,10 @@
       <button type="button" class="btn-ghost btn-sm" onclick="closeEditOrderModal()">✕</button>
     </div>
     <div id="edit-modal-meta" class="user-sub" style="margin-bottom:12px;"></div>
+    <div id="edit-client-fields" class="row-2">
+      <input type="text" id="edit-num" placeholder="Nº pedido / NF">
+      <input type="text" id="edit-cli" placeholder="Nome do cliente">
+    </div>
     <div class="row-2">
       <select id="edit-channel">
         <option value="ManyChat">ManyChat</option>
@@ -1048,16 +1051,25 @@
     return localPreSales.filter(p => !user || isAdmin() || p.user_id === user.id);
   }
 
-  function openEditOrderModal(id) {
+  function openEditOrderModal(id, focusClient = false) {
     const pool = [...orders, ...localPreSales];
     const o = pool.find(item => String(item.id) === String(id));
     if (!o) return;
     currentEditingId = o.id;
     const meta = getItemMeta(o.id);
     const isOwn = user && o.user_id === user.id;
-    const title = o._isPre ? 'Pré-venda' : `Pedido #${o.numero_pedido} — ${o.nome_cliente || ''}`;
+    const isPre = !!o._isPre;
+    const title = isPre ? 'Pré-venda' : `Pedido #${o.numero_pedido} — ${o.nome_cliente || ''}`;
     document.getElementById('edit-modal-title').innerText = title;
     document.getElementById('edit-modal-meta').innerText = `${o.status} • ${getDisplayName(o.user_id, o.criado_por)}`;
+
+    const cliBox = document.getElementById('edit-client-fields');
+    cliBox.classList.toggle('hidden', isPre);
+    document.getElementById('edit-num').value = o.numero_pedido || '';
+    document.getElementById('edit-cli').value = o.nome_cliente || '';
+    document.getElementById('edit-num').disabled = !isOwn;
+    document.getElementById('edit-cli').disabled = !isOwn;
+
     document.getElementById('edit-channel').value = meta.canal || 'ManyChat';
     document.getElementById('edit-ref').value = meta.ref || '';
     document.getElementById('edit-link').value = o.link_conversa || '';
@@ -1073,6 +1085,9 @@
     document.getElementById('add-timestamp-btn').classList.toggle('hidden', !isOwn);
     document.getElementById('edit-save-btn').classList.toggle('hidden', !isOwn);
     document.getElementById('edit-order-modal').classList.remove('hidden');
+    if (focusClient && isOwn && !isPre) {
+      setTimeout(() => document.getElementById('edit-cli').focus(), 40);
+    }
   }
   function closeEditOrderModal() { document.getElementById('edit-order-modal').classList.add('hidden'); currentEditingId = null; }
 
@@ -1080,6 +1095,8 @@
     if (!currentEditingId) return;
     const noteVal = document.getElementById('edit-note').value;
     const linkVal = document.getElementById('edit-link').value.trim();
+    const numVal = document.getElementById('edit-num').value.trim();
+    const cliVal = document.getElementById('edit-cli').value.trim();
     extraMeta[String(currentEditingId)] = {
       canal: document.getElementById('edit-channel').value,
       ref: document.getElementById('edit-ref').value.trim()
@@ -1091,7 +1108,10 @@
       localPreSales[preIdx].link_conversa = linkVal;
       savePreSales();
     } else {
-      await sb.from('pedidos').update({ anotacoes: noteVal, link_conversa: linkVal }).eq('id', currentEditingId);
+      const updatePayload = { anotacoes: noteVal, link_conversa: linkVal };
+      if (numVal) updatePayload.numero_pedido = numVal;
+      if (cliVal) updatePayload.nome_cliente = cliVal;
+      await sb.from('pedidos').update(updatePayload).eq('id', currentEditingId);
       await load();
     }
     closeEditOrderModal();
@@ -1331,14 +1351,20 @@
   function updateAlarmBadgesInDom() {
     const nowMs = Date.now();
     const all = [...orders, ...localPreSales];
-    all.forEach(o => {
-      if (o.status !== 'Pendente' || !o.proximo_alarme) return;
+    for (let i = 0; i < all.length; i++) {
+      const o = all[i];
+      if (o.status !== 'Pendente' || !o.proximo_alarme) continue;
       const tagEl = document.getElementById('alarm-tag-' + o.id);
       const cardEl = document.getElementById('card-' + o.id);
       const info = formatTimeLeft(o.proximo_alarme);
-      if (tagEl) { tagEl.innerText = info.text; tagEl.classList.toggle('alert', info.late); }
-      if (cardEl && new Date(o.proximo_alarme).getTime() <= nowMs) cardEl.classList.add('overdue');
-    });
+      if (tagEl && tagEl.innerText !== info.text) {
+        tagEl.innerText = info.text;
+        tagEl.classList.toggle('alert', info.late);
+      }
+      if (cardEl && new Date(o.proximo_alarme).getTime() <= nowMs && !cardEl.classList.contains('overdue')) {
+        cardEl.classList.add('overdue');
+      }
+    }
   }
 
   function render() {
@@ -1411,6 +1437,7 @@
                      <button type="button" class="btn-success btn-sm" onclick="finishChat('${o.id}')">Finalizar</button>`
                   : `<button type="button" class="btn-ghost btn-sm" onclick="toggle('${o.id}', 'Atendido')">Reabrir</button>`)
               }
+              <button type="button" class="btn-ghost btn-sm" onclick="openEditOrderModal('${o.id}', true)">✏️ Editar</button>
               <button type="button" class="btn-danger btn-sm" onclick="del('${o.id}', ${isPre})">Excluir</button>
             </div>
           ` : ''}
@@ -1554,15 +1581,26 @@
   }
 
   function sendCrossTabNotification(title, body, tag, targetUrl = '') {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          updateNotifButtonUI();
+          sendCrossTabNotification(title, body, tag, targetUrl);
+        }
+      }).catch(() => {});
+      return;
+    }
+    if (Notification.permission !== 'granted') return;
+
+    const opts = {
+      body,
+      tag: tag + '-' + Date.now(),
+      renotify: true,
+      requireInteraction: true
+    };
     try {
-      const n = new Notification(title, {
-        body,
-        tag,
-        renotify: true,
-        requireInteraction: true,
-        icon: 'logo.png'
-      });
+      const n = new Notification(title, { ...opts, icon: 'logo.png' });
       n.onclick = (e) => {
         e.preventDefault();
         try { window.focus(); } catch (_) {}
@@ -1572,7 +1610,29 @@
         n.close();
       };
     } catch (err) {
-      console.warn('Falha ao exibir notificação nativa:', err);
+      try {
+        const nFallback = new Notification(title, opts);
+        nFallback.onclick = () => {
+          try { window.focus(); } catch (_) {}
+          nFallback.close();
+        };
+      } catch (err2) {
+        console.warn('Falha ao exibir notificação nativa:', err2);
+      }
+    }
+  }
+
+  function forcePlayAlarmSoundNow() {
+    if (!audioOn) return;
+    try {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().then(() => playSingleAlertSound()).catch(() => playSingleAlertSound());
+      } else {
+        playSingleAlertSound();
+      }
+    } catch (_) {
+      playSingleAlertSound();
     }
   }
 
@@ -1627,10 +1687,10 @@
     }
 
     document.getElementById('alarm-ring-modal').classList.remove('hidden');
-    if (isAlarmRinging) return;
     isAlarmRinging = true;
-    if (audioOn) playSingleAlertSound();
-    alarmLoopInterval = setInterval(() => { if (audioOn && isAlarmRinging) playSingleAlertSound(); }, 2500);
+    forcePlayAlarmSoundNow();
+    if (alarmLoopInterval) clearInterval(alarmLoopInterval);
+    alarmLoopInterval = setInterval(() => { if (audioOn && isAlarmRinging) forcePlayAlarmSoundNow(); }, 2500);
   }
 
   function stopAlarmRinging() {
@@ -1746,7 +1806,7 @@
     scheduleExactNextAlarm();
   }
 
-  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 500)`], { type: 'application/javascript' })));
+  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 1000)`], { type: 'application/javascript' })));
   w.onmessage = () => { syncRealTimeAlarms(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRealTimeAlarms(); });
   window.addEventListener('focus', () => { syncRealTimeAlarms(); });
