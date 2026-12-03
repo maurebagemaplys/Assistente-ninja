@@ -403,7 +403,7 @@
   </style>
 </head>
 <body>
-  <div class="version-badge">beta 1.5.1 bugs fixed • 03/12/2026 14:58</div>
+  <div class="version-badge">beta 1.5.2 • 03/12/2026 15:09</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -413,6 +413,7 @@
     <div class="top-actions">
       <button type="button" id="theme-btn" class="btn-ghost btn-sm" onclick="toggleTheme()">☀️ Claro</button>
       <span id="app-top-controls" class="hidden" style="display:inline-flex; gap:6px; align-items:center;">
+        <button type="button" id="popup-test-btn" class="btn-ghost btn-sm" onclick="testPopupWindow()" title="Testar e liberar mini-janela popup por cima de outras abas">🪟 Popup</button>
         <button type="button" id="notif-btn" class="btn-ghost btn-sm" onclick="enableBrowserNotifications()" title="Ativar alerta nativo do navegador sobre outras abas">🔔 Alertas</button>
         <button type="button" id="audio-btn" class="btn-ghost btn-sm" onclick="toggleAudioMute()">🔊 Som</button>
         <button type="button" class="btn-ghost btn-sm" onclick="openSoundModal()">🎵</button>
@@ -676,7 +677,7 @@
 
   let customAudioDataUrl = localStorage.getItem('ninja_custom_sound') || null;
   let customAudioName = localStorage.getItem('ninja_custom_sound_name') || 'Padrão';
-  let alarmLoopInterval = null, activeCustomAudioObj = null, isAlarmRinging = false;
+  let alarmLoopInterval = null, activeCustomAudioObj = null, isAlarmRinging = false, activePopupWin = null;
   let triggeredAlarmIds = new Set();
   let stoppedAlarmTracking = {}; // { [id]: { stoppedAt: ms, baseAlarmIso: string, reminded: boolean } }
   let lastDueItems = [];
@@ -1447,6 +1448,106 @@
     } else playDefaultBeep();
   }
 
+  function closeFloatingAlarmPopup() {
+    if (activePopupWin && !activePopupWin.closed) {
+      try { activePopupWin.close(); } catch (_) {}
+    }
+    activePopupWin = null;
+  }
+
+  function openFloatingAlarmPopup(headerTitle, messageText, itemsList = [], isTest = false) {
+    try {
+      const w = 410, h = 340;
+      const left = Math.max(0, (window.screen.availWidth || 1280) - w - 24);
+      const top = 48;
+      const features = `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`;
+      const popup = window.open('', 'SetupNinjaAlarmPopup', features);
+      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        return false;
+      }
+      activePopupWin = popup;
+
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const linksHtml = (itemsList || [])
+        .filter(o => o.link_conversa && o.link_conversa.trim())
+        .map(o => {
+          const url = esc(formatUrl(o.link_conversa));
+          const label = o._isPre ? 'Abrir chat (Pré-Venda)' : `Abrir chat — #${esc(o.numero_pedido)} ${esc(o.nome_cliente || '')}`;
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">${label}</a>`;
+        }).join('');
+
+      popup.document.open();
+      popup.document.write(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>${esc(headerTitle)}</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 18px; background: #111115; color: #f4f4f5;
+      border: 2px solid #ef4444; min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+    }
+    .icon { font-size: 30px; margin-bottom: 4px; }
+    h3 { margin: 0 0 8px; font-size: 15px; color: #ef4444; text-transform: uppercase; }
+    .msg { font-size: 13px; line-height: 1.45; color: #e4e4e7; margin-bottom: 12px; white-space: pre-line; word-break: break-word; }
+    .links { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .btn {
+      display: block; width: 100%; padding: 9px 12px; border-radius: 8px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .btn-primary { background: #f97316; color: #fff; }
+    .btn-primary:hover { background: #ea580c; }
+    .snooze { display: flex; gap: 6px; margin-bottom: 8px; }
+    .btn-ghost { background: #1c1c22; color: #f4f4f5; border: 1px solid rgba(255,255,255,0.12); padding: 7px; font-size: 12px; }
+    .btn-stop { background: #ef4444; color: #fff; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="icon">🔔</div>
+    <h3>${esc(headerTitle)}</h3>
+    <div class="msg">${esc(messageText)}</div>
+    <div class="links">${linksHtml}</div>
+  </div>
+  <div>
+    ${isTest ? '' : `
+    <div class="snooze">
+      <button class="btn btn-ghost" onclick="if(window.opener&&!window.opener.closed){window.opener.snoozeAlarm(5);}window.close();">+5 min</button>
+      <button class="btn btn-ghost" onclick="if(window.opener&&!window.opener.closed){window.opener.snoozeAlarm(15);}window.close();">+15 min</button>
+      <button class="btn btn-ghost" onclick="if(window.opener&&!window.opener.closed){window.opener.snoozeAlarm(30);}window.close();">+30 min</button>
+    </div>`}
+    <button class="btn btn-stop" onclick="if(window.opener&&!window.opener.closed&&!${isTest}){window.opener.stopAlarmRinging();}window.close();">${isTest ? 'Fechar teste' : 'Parar alarme'}</button>
+  </div>
+</body>
+</html>`);
+      popup.document.close();
+      try { popup.focus(); } catch (_) {}
+      return true;
+    } catch (e) {
+      console.warn('Bloqueio de popup:', e);
+      return false;
+    }
+  }
+
+  async function testPopupWindow() {
+    const ok = openFloatingAlarmPopup(
+      '🪟 MINI-JANELA POPUP ATIVA',
+      'Perfeito! Se o navegador permitir esta janela, o lembrete vai saltar automaticamente por cima do ManyChat, Bling ou WhatsApp mesmo se o Windows bloquear notificações.',
+      [],
+      true
+    );
+    if (!ok) {
+      await ninjaPopup({
+        title: 'Pop-ups bloqueados no navegador',
+        desc: 'O Chrome bloqueou a abertura da mini-janela.
+
+Clique no ícone de "Pop-up bloqueado" no canto direito da barra de endereços (onde fica a URL do site), marque "Sempre permitir pop-ups e redirecionamentos deste site" e clique em Concluído.'
+      });
+    }
+  }
+
   function sendCrossTabNotification(title, body, tag, targetUrl = '') {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     try {
@@ -1498,6 +1599,7 @@
         'ninja-forgot-' + forgotItems.map(o => o.id).join('-'),
         firstUrl
       );
+      openFloatingAlarmPopup('⚠️ ESQUECEU DE ATENDER!', msgLines.join('\n\n'), forgotItems, false);
     } else {
       titleEl.innerText = `LEMBRETE: ${clientNames}`;
       subEl.innerText = '';
@@ -1516,6 +1618,7 @@
         'ninja-due-' + (dueItems || []).map(o => o.id).join('-'),
         firstUrl
       );
+      openFloatingAlarmPopup(`LEMBRETE: ${clientNames}`, 'Hora de responder o cliente no chat.', dueItems, false);
     }
 
     document.getElementById('alarm-ring-modal').classList.remove('hidden');
@@ -1547,6 +1650,7 @@
     if (alarmLoopInterval) { clearInterval(alarmLoopInterval); alarmLoopInterval = null; }
     if (activeCustomAudioObj) { activeCustomAudioObj.pause(); activeCustomAudioObj.currentTime = 0; }
     document.getElementById('alarm-ring-modal').classList.add('hidden');
+    closeFloatingAlarmPopup();
   }
 
   function syncRealTimeAlarms() {
