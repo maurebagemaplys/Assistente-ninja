@@ -102,6 +102,8 @@
     button.sec:hover { border-color: #f97316; opacity: 0.95; }
     button.del { background: #dc2626; color: #fff; box-shadow: none; }
     button.del:hover { background: #b91c1c; }
+    button.fin { background: #059669; color: #fff; box-shadow: none; }
+    button.fin:hover { background: #047857; }
     button.on { background: #10b981; color: #fff; box-shadow: none; }
 
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 3px solid #f97316; }
@@ -136,12 +138,14 @@
     @media (max-width: 650px) { .form-grid { grid-template-columns: 1fr; } }
 
     .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f97316; }
-    .item.done { border-left-color: #10b981; opacity: 0.82; }
+    .item.done { border-left-color: #10b981; }
+    .item.closed { border-left-color: #6b7280; opacity: 0.72; }
     .item.overdue { border-left-color: #ef4444; background: var(--overdue-bg); }
     .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     .Pendente { background: #ffedd5; color: #9a3412; }
     .Atendido { background: #d1fae5; color: #065f46; }
+    .Finalizado { background: #e4e4e7; color: #3f3f46; }
     .alarm-tag { font-size: 12px; font-weight: 600; color: #c2410c; background: #ffedd5; padding: 4px 8px; border-radius: 6px; }
     .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
     .link-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
@@ -228,10 +232,12 @@
 
     <div style="display:flex; gap:8px; margin-bottom:12px;">
       <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()" style="margin:0;">
-      <select id="filter" onchange="render()" style="width:150px; margin:0;">
+      <select id="filter" onchange="render()" style="width:190px; margin:0;">
+        <option value="Ativos" selected>Ativos (Pendente/Atendido)</option>
+        <option value="Pendente">Somente Pendentes</option>
+        <option value="Atendido">Somente Atendidos</option>
+        <option value="Finalizado">Chats Finalizados</option>
         <option value="Todos">Todos</option>
-        <option value="Pendente" selected>Pendentes</option>
-        <option value="Atendido">Atendidos</option>
       </select>
     </div>
 
@@ -469,8 +475,17 @@
     const updateData = { status: newSt };
     if (newSt === 'Pendente') {
       updateData.proximo_alarme = new Date(Date.now() + 15 * 60000).toISOString();
+    } else {
+      updateData.proximo_alarme = null;
     }
     await sb.from('pedidos').update(updateData).eq('id', id);
+    load();
+  }
+
+  async function finishChat(id) {
+    const ok = confirm('⚠️ Confirmação necessária:\n\nO atendimento neste chat com o cliente foi TOTALMENTE finalizado?');
+    if (!ok) return;
+    await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
     load();
   }
 
@@ -484,11 +499,11 @@
   }
 
   async function del(id) {
-    if (confirm('Excluir pedido?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
+    if (confirm('Excluir pedido permanentemente?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
   }
 
   function formatTimeLeft(isoDate) {
-    if (!isoDate) return { text: 'Sem alarme', late: false };
+    if (!isoDate) return { text: 'Sem alarme ativo', late: false };
     const diffMs = new Date(isoDate).getTime() - Date.now();
     const diffMins = Math.ceil(diffMs / 60000);
     if (diffMins <= 0) return { text: '🔔 Hora de responder!', late: true };
@@ -513,19 +528,23 @@
     const f = document.getElementById('filter').value;
     const ownerFilter = isAdmin() ? document.getElementById('admin-user-filter').value : 'ALL';
 
-    const list = orders.filter(o =>
-      (o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q)) &&
-      (f === 'Todos' || o.status === f) &&
-      (ownerFilter === 'ALL' || o.user_id === ownerFilter)
-    );
+    const list = orders.filter(o => {
+      const matchesText = o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q);
+      const matchesOwner = ownerFilter === 'ALL' || o.user_id === ownerFilter;
+      let matchesStatus = true;
+      if (f === 'Ativos') matchesStatus = (o.status === 'Pendente' || o.status === 'Atendido');
+      else if (f !== 'Todos') matchesStatus = (o.status === f);
+      return matchesText && matchesOwner && matchesStatus;
+    });
 
     document.getElementById('list').innerHTML = list.length ? list.map(o => {
-      const timeInfo = o.status === 'Pendente' ? formatTimeLeft(o.proximo_alarme) : { text: 'Concluído', late: false };
+      const timeInfo = o.status === 'Pendente' ? formatTimeLeft(o.proximo_alarme) : { text: '', late: false };
       const safeUrl = formatUrl(o.link_conversa);
       const isOwn = user && o.user_id === user.id;
       const ownerNick = getDisplayName(o.user_id, o.criado_por);
+      const cardClass = o.status === 'Finalizado' ? 'closed' : (o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : ''));
       return `
-      <div class="item ${o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : '')}">
+      <div class="item ${cardClass}">
         <div class="top">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
@@ -552,14 +571,17 @@
         ${isOwn ? `
           <div class="actions">
             <button id="bn-${o.id}" class="sec" onclick="saveDetails('${o.id}')">Salvar Alterações</button>
-            ${o.status === 'Pendente' ? `
-              <div class="mini-timer">
-                <span style="font-size:12px;">Lembrar em:</span>
-                <input type="number" id="m-${o.id}" placeholder="min" min="1">
-                <button class="sec" style="padding:6px 10px;" onclick="setCustomTimer('${o.id}')">Definir</button>
-              </div>
-            ` : ''}
-            <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Reabrir ⏳'}</button>
+            <div class="mini-timer">
+              <span style="font-size:12px;">Novo alarme:</span>
+              <input type="number" id="m-${o.id}" placeholder="min" min="1">
+              <button class="sec" style="padding:6px 10px;" onclick="setCustomTimer('${o.id}')">Definir</button>
+            </div>
+            ${o.status !== 'Finalizado' ? `
+              <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Reabrir Pendente ⏳'}</button>
+              <button class="fin" onclick="finishChat('${o.id}')">Chat Finalizado 🔒</button>
+            ` : `
+              <button onclick="toggle('${o.id}', 'Atendido')">Reabrir Atendimento ⏳</button>
+            `}
             <button class="del" onclick="del('${o.id}')">Excluir</button>
           </div>
         ` : `<small style="color:var(--muted);">👁️ Modo visualização (atendente: ${ownerNick})</small>`}
