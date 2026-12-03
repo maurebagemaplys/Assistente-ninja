@@ -162,6 +162,31 @@
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .mini-timer { display: flex; align-items: center; gap: 4px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
     .mini-timer input { width: 65px; margin: 0; padding: 6px; text-align: center; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.18s ease-out;
+    }
+    .modal-card {
+      background: var(--card-bg);
+      border: 1px solid #f97316;
+      border-top: 4px solid #f97316;
+      border-radius: 16px;
+      padding: 22px;
+      max-width: 410px; width: 100%;
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.75), 0 0 20px rgba(249, 115, 22, 0.2);
+      color: var(--text);
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin: 0 0 8px 0; display: flex; align-items: center; gap: 8px; }
+    .modal-desc { font-size: 14px; color: var(--muted); margin: 0 0 16px 0; line-height: 1.45; white-space: pre-line; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -244,11 +269,66 @@
     <div id="list">Carregando...</div>
   </div>
 </div>
+
+<div id="custom-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3 id="modal-title" class="modal-title"></h3>
+    <p id="modal-desc" class="modal-desc"></p>
+    <input type="text" id="modal-input" class="hidden" placeholder="Digite aqui...">
+    <div id="modal-btns" class="modal-btns"></div>
+  </div>
+</div>
 <script>
   const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
   const ADMIN_EMAIL = 'diariogng1@gmail.com';
   let sb = null, user = null, orders = [], profiles = {}, audioOn = false, ctx = null, bannerMinimized = false;
+
+  function ninjaPopup({ title, desc, type = 'alert', defaultValue = '', confirmText = 'Confirmar', danger = false }) {
+    return new Promise((resolve) => {
+      const backdrop = document.getElementById('custom-modal');
+      const titleEl = document.getElementById('modal-title');
+      const descEl = document.getElementById('modal-desc');
+      const inputEl = document.getElementById('modal-input');
+      const btnsEl = document.getElementById('modal-btns');
+
+      titleEl.innerText = title;
+      descEl.innerText = desc;
+      btnsEl.innerHTML = '';
+
+      if (type === 'prompt') {
+        inputEl.classList.remove('hidden');
+        inputEl.value = defaultValue;
+      } else {
+        inputEl.classList.add('hidden');
+      }
+
+      const close = (val) => {
+        backdrop.classList.add('hidden');
+        resolve(val);
+      };
+
+      if (type !== 'alert') {
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'sec';
+        cancelBtn.innerText = 'Cancelar';
+        cancelBtn.onclick = () => close(type === 'prompt' ? null : false);
+        btnsEl.appendChild(cancelBtn);
+      }
+
+      const okBtn = document.createElement('button');
+      if (danger) okBtn.className = 'del';
+      okBtn.innerText = type === 'alert' ? 'Entendi' : confirmText;
+      okBtn.onclick = () => close(type === 'prompt' ? inputEl.value : true);
+      btnsEl.appendChild(okBtn);
+
+      backdrop.classList.remove('hidden');
+      if (type === 'prompt') {
+        setTimeout(() => { inputEl.focus(); inputEl.select(); }, 50);
+        inputEl.onkeydown = (e) => { if (e.key === 'Enter') okBtn.click(); };
+      }
+    });
+  }
 
   function isAdmin() {
     return user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
@@ -409,7 +489,13 @@
     if (!targetId || targetId === 'ALL') return;
     const prof = profiles[targetId];
     const currentNick = prof ? prof.apelido : '';
-    const novoApelido = prompt('Digite o novo apelido para esta conta:', currentNick);
+    const novoApelido = await ninjaPopup({
+      title: '✏️ Alterar Apelido',
+      desc: 'Digite o novo apelido que aparecerá para esta conta e no Painel Mestre:',
+      type: 'prompt',
+      defaultValue: currentNick,
+      confirmText: 'Salvar Apelido'
+    });
     if (!novoApelido || !novoApelido.trim()) return;
 
     const cleanNick = novoApelido.trim();
@@ -446,7 +532,9 @@
     const link = document.getElementById('new-link').value.trim();
     const note = document.getElementById('new-note').value.trim();
     const mins = parseInt(document.getElementById('new-mins').value) || 15;
-    if (!num || !cli) return alert('Preencha número e cliente.');
+    if (!num || !cli) {
+      return ninjaPopup({ title: '⚠️ Campos Obrigatórios', desc: 'Preencha o Nº do Pedido e o Nome do Cliente antes de salvar.' });
+    }
 
     const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
     await sb.from('pedidos').insert([{
@@ -464,7 +552,9 @@
 
   async function setCustomTimer(id) {
     const mins = parseInt(document.getElementById('m-' + id).value);
-    if (!mins || mins < 1) return alert('Digite os minutos (ex: 12 ou 30).');
+    if (!mins || mins < 1) {
+      return ninjaPopup({ title: '⏰ Tempo Inválido', desc: 'Digite a quantidade de minutos para o novo alarme (ex: 15 ou 30).' });
+    }
     const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
     await sb.from('pedidos').update({ proximo_alarme: nextAlarm, status: 'Pendente' }).eq('id', id);
     load();
@@ -483,7 +573,12 @@
   }
 
   async function finishChat(id) {
-    const ok = confirm('⚠️ Confirmação necessária:\n\nO atendimento neste chat com o cliente foi TOTALMENTE finalizado?');
+    const ok = await ninjaPopup({
+      title: '🔒 Finalizar Atendimento',
+      desc: 'Você confirma que o atendimento neste chat com o cliente foi TOTALMENTE finalizado?',
+      type: 'confirm',
+      confirmText: 'Sim, Finalizar Chat'
+    });
     if (!ok) return;
     await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
     load();
@@ -499,7 +594,17 @@
   }
 
   async function del(id) {
-    if (confirm('Excluir pedido permanentemente?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
+    const ok = await ninjaPopup({
+      title: '🗑️ Excluir Pedido',
+      desc: 'Tem certeza que deseja excluir este pedido permanentemente? Essa ação não pode ser desfeita.',
+      type: 'confirm',
+      confirmText: 'Excluir Agora',
+      danger: true
+    });
+    if (ok) {
+      await sb.from('pedidos').delete().eq('id', id);
+      load();
+    }
   }
 
   function formatTimeLeft(isoDate) {
