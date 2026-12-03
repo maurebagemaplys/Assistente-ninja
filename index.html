@@ -10,25 +10,89 @@
     document.head.appendChild(s);
   </script>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #1f2937; padding: 16px; }
+    :root {
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --overlay: rgba(243, 244, 246, 0.72);
+      --text: #1f2937;
+      --muted: #4b5563;
+      --border: rgba(209, 213, 219, 0.8);
+      --input-bg: rgba(255, 255, 255, 0.95);
+      --sec-bg: #e5e7eb;
+      --sec-text: #1f2937;
+      --info-bg: rgba(239, 246, 255, 0.92);
+      --overdue-bg: rgba(254, 242, 242, 0.94);
+    }
+
+    body.dark {
+      --card-bg: rgba(17, 24, 39, 0.86);
+      --overlay: rgba(11, 15, 25, 0.78);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: rgba(55, 65, 81, 0.8);
+      --input-bg: rgba(31, 41, 55, 0.95);
+      --sec-bg: #374151;
+      --sec-text: #f3f4f6;
+      --info-bg: rgba(30, 58, 138, 0.85);
+      --overdue-bg: rgba(127, 29, 29, 0.88);
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: background-color 0.25s, color 0.25s; }
+    
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      padding: 16px;
+      background-image: linear-gradient(var(--overlay), var(--overlay)), url('fundo.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
     .container { max-width: 960px; margin: 0 auto; }
-    .box { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-    .auth-box { max-width: 400px; margin: 40px auto; }
-    input, textarea, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
-    button { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    
+    .box, .item {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      padding: 20px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .auth-box { max-width: 400px; margin: 50px auto; }
+    
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; margin-bottom: 10px;
+      border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+      background: var(--input-bg); color: var(--text);
+    }
+
+    button {
+      background: #2563eb; color: #fff; border: none; padding: 10px 14px;
+      border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
     button:hover { background: #1d4ed8; }
-    button.sec { background: #e5e7eb; color: #1f2937; }
-    button.sec:hover { background: #d1d5db; }
-    button.del { background: #ef4444; }
-    button.on { background: #10b981; }
+    button.sec { background: var(--sec-bg); color: var(--sec-text); }
+    button.sec:hover { opacity: 0.85; }
+    button.del { background: #ef4444; color: #fff; }
+    button.on { background: #10b981; color: #fff; }
+
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .info { background: #eff6ff; padding: 12px; border-radius: 8px; font-size: 13px; border-left: 4px solid #2563eb; margin-bottom: 16px; }
+    .info {
+      background: var(--info-bg); backdrop-filter: blur(8px);
+      padding: 12px; border-radius: 10px; font-size: 13px;
+      border-left: 4px solid #2563eb; margin-bottom: 16px;
+    }
+
     .form-grid { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
     @media (max-width: 650px) { .form-grid { grid-template-columns: 1fr; } }
-    .item { background: #fff; padding: 16px; border-radius: 12px; margin-bottom: 12px; border-left: 5px solid #f59e0b; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .item.done { border-left-color: #10b981; opacity: 0.8; }
-    .item.overdue { border-left-color: #ef4444; background: #fef2f2; }
+
+    .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f59e0b; }
+    .item.done { border-left-color: #10b981; opacity: 0.82; }
+    .item.overdue { border-left-color: #ef4444; background: var(--overdue-bg); }
     .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     .Pendente { background: #fef3c7; color: #92400e; }
@@ -36,13 +100,17 @@
     .alarm-tag { font-size: 12px; font-weight: 600; color: #1d4ed8; background: #dbeafe; padding: 4px 8px; border-radius: 6px; }
     .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .mini-timer { display: flex; align-items: center; gap: 4px; background: #f9fafb; padding: 4px 8px; border-radius: 8px; border: 1px solid #e5e7eb; }
+    .mini-timer { display: flex; align-items: center; gap: 4px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
     .mini-timer input { width: 65px; margin: 0; padding: 6px; text-align: center; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 <div class="container">
+  <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+    <button id="theme-btn" class="sec" onclick="toggleTheme()">🌙 Modo Escuro</button>
+  </div>
+
   <div id="auth-screen" class="box auth-box">
     <h2 style="text-align:center; margin-top:0;">Assistente de Pedidos</h2>
     <input type="email" id="email" placeholder="Seu e-mail">
@@ -54,8 +122,8 @@
 
   <div id="app-screen" class="hidden">
     <div class="box header">
-      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email" style="color:#6b7280;"></small></div>
-      <div style="display:flex; gap:8px;">
+      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email" style="color:var(--muted);"></small></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="audio-btn" onclick="enableAudio()">🔇 Ativar Som</button>
         <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
@@ -94,6 +162,24 @@
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
   let sb = null, user = null, orders = [], audioOn = false, ctx = null;
 
+  function applyTheme(theme) {
+    const btn = document.getElementById('theme-btn');
+    if (theme === 'dark') {
+      document.body.classList.add('dark');
+      btn.innerText = '☀️ Modo Claro';
+    } else {
+      document.body.classList.remove('dark');
+      btn.innerText = '🌙 Modo Escuro';
+    }
+  }
+  function toggleTheme() {
+    const isDark = document.body.classList.toggle('dark');
+    const next = isDark ? 'dark' : 'light';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+  }
+  applyTheme(localStorage.getItem('theme') || 'light');
+
   function msg(t, ok = false) {
     const el = document.getElementById('msg');
     el.style.color = ok ? '#10b981' : '#ef4444';
@@ -108,7 +194,7 @@
   }
 
   async function handleLogin() {
-    if (!sb) return msg('Carregando servidor, aguarde 2 segundos...');
+    if (!sb) return msg('Carregando servidor...');
     msg('Entrando...', true);
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -118,7 +204,7 @@
   }
 
   async function handleSignUp() {
-    if (!sb) return msg('Carregando servidor, aguarde 2 segundos...');
+    if (!sb) return msg('Carregando servidor...');
     msg('Criando conta...', true);
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -234,25 +320,38 @@
           <button class="del" onclick="del('${o.id}')">Excluir</button>
         </div>
       </div>`;
-    }).join('') : '<p style="text-align:center; color:#6b7280;">Nenhum pedido encontrado.</p>';
+    }).join('') : '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
   }
 
   function enableAudio() {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
-    audioOn = true;
-    const b = document.getElementById('audio-btn'); b.innerText = '🔊 Som Ativo'; b.classList.add('on');
-    beep();
+    if (!audioOn) {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      audioOn = true;
+      const b = document.getElementById('audio-btn');
+      b.innerText = '🔊 Som Ativo';
+      b.classList.add('on');
+      beep();
+    } else {
+      audioOn = false;
+      const b = document.getElementById('audio-btn');
+      b.innerText = '🔇 Som Desativado';
+      b.classList.remove('on');
+    }
   }
 
   function beep() {
     if (!audioOn || !ctx) return;
     const t = ctx.currentTime;
-    [0, 0.25, 0.5].forEach(d => {
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(659.25, t + d);
-      g.gain.setValueAtTime(0.35, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.2);
-      o.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.2);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, t + i * 0.18);
+      g.gain.setValueAtTime(0.3, t + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.18 + 0.25);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.25);
     });
   }
 
