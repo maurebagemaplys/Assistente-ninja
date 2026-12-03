@@ -644,7 +644,9 @@
 <div id="alarm-ring-modal" class="modal-bg hidden">
   <div class="modal-box ring">
     <div style="font-size:32px; margin-bottom:6px;">🔔</div>
-    <h3 id="alarm-ring-text" style="margin:0 0 12px; font-size:16px; color:#ef4444; text-transform:uppercase;">LEMBRETE</h3>
+    <h3 id="alarm-ring-text" style="margin:0 0 10px; font-size:16px; color:#ef4444; text-transform:uppercase;">LEMBRETE</h3>
+    <div id="alarm-ring-sub" style="margin:0 0 12px; font-size:13.5px; color:var(--text); line-height:1.45; white-space:pre-line;"></div>
+    <div id="alarm-ring-links" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
     <div class="snooze-row">
       <button type="button" class="btn-ghost btn-sm" onclick="snoozeAlarm(5)">+5 min</button>
       <button type="button" class="btn-ghost btn-sm" onclick="snoozeAlarm(15)">+15 min</button>
@@ -675,7 +677,9 @@
   let customAudioName = localStorage.getItem('ninja_custom_sound_name') || 'Padrão';
   let alarmLoopInterval = null, activeCustomAudioObj = null, isAlarmRinging = false;
   let triggeredAlarmIds = new Set();
+  let stoppedAlarmTracking = {}; // { [id]: { stoppedAt: ms, baseAlarmIso: string, reminded: boolean } }
   let lastDueItems = [];
+  const FORGOT_REMINDER_MS = 18 * 60000; // 18 minutos (entre 15 e 20 min) após parar o alarme sem atender
 
   function saveExtraMeta() { localStorage.setItem(META_CACHE_KEY, JSON.stringify(extraMeta)); }
   function getItemMeta(id) { return extraMeta[String(id)] || { canal: 'ManyChat', ref: '' }; }
@@ -1229,7 +1233,7 @@
       if (!val || val < 1) return ninjaPopup({ title: 'Tempo', desc: 'Informe um valor válido.' });
       nextDate = new Date(Date.now() + val * (mode === 'hour' ? 60 : 1) * 60000);
     }
-    triggeredAlarmIds.delete(String(id));
+    triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
     if (isPre) {
       const item = localPreSales.find(p => String(p.id) === String(id));
       if (item) { item.proximo_alarme = nextDate.toISOString(); item.status = 'Pendente'; savePreSales(); }
@@ -1243,7 +1247,7 @@
   async function snoozeAlarm(mins) {
     const nextIso = new Date(Date.now() + mins * 60000).toISOString();
     for (const item of lastDueItems) {
-      triggeredAlarmIds.delete(String(item.id));
+      triggeredAlarmIds.delete(String(item.id)); delete stoppedAlarmTracking[String(item.id)];
       if (item._isPre) {
         const p = localPreSales.find(x => String(x.id) === String(item.id));
         if (p) { p.proximo_alarme = nextIso; savePreSales(); }
@@ -1257,7 +1261,7 @@
 
   async function toggle(id, st) {
     const newSt = st === 'Pendente' ? 'Atendido' : 'Pendente';
-    triggeredAlarmIds.delete(String(id));
+    triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
     await sb.from('pedidos').update({
       status: newSt,
       proximo_alarme: newSt === 'Pendente' ? new Date(Date.now() + 15 * 60000).toISOString() : null
@@ -1268,7 +1272,7 @@
   function finishPreSale(id) {
     const item = localPreSales.find(p => String(p.id) === String(id));
     if (!item) return;
-    triggeredAlarmIds.delete(String(id));
+    triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
     item.status = item.status === 'Finalizada' ? 'Pendente' : 'Finalizada';
     item.proximo_alarme = item.status === 'Finalizada' ? null : new Date(Date.now() + 15 * 60000).toISOString();
     savePreSales();
@@ -1278,7 +1282,7 @@
   async function finishChat(id) {
     const ok = await ninjaPopup({ title: 'Finalizar', desc: 'Marcar atendimento como finalizado?', type: 'confirm', confirmText: 'Finalizar' });
     if (!ok) return;
-    triggeredAlarmIds.delete(String(id));
+    triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
     await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
     await load();
   }
@@ -1286,7 +1290,7 @@
   async function del(id, isPre = false) {
     const ok = await ninjaPopup({ title: 'Excluir', desc: 'Excluir este registro?', type: 'confirm', confirmText: 'Excluir', danger: true });
     if (!ok) return;
-    triggeredAlarmIds.delete(String(id));
+    triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
     delete extraMeta[String(id)];
     saveExtraMeta();
     if (isPre) { localPreSales = localPreSales.filter(p => String(p.id) !== String(id)); savePreSales(); render(); }
@@ -1440,8 +1444,31 @@
     } else playDefaultBeep();
   }
 
-  function startAlarmRinging(clientNames) {
-    document.getElementById('alarm-ring-text').innerText = `LEMBRETE: ${clientNames}`;
+  function startAlarmRinging(clientNames, forgotItems = []) {
+    const titleEl = document.getElementById('alarm-ring-text');
+    const subEl = document.getElementById('alarm-ring-sub');
+    const linksEl = document.getElementById('alarm-ring-links');
+
+    if (forgotItems.length > 0) {
+      titleEl.innerText = '⚠️ SEGUNDO ALARME — ESQUECEU DE ATENDER!';
+      subEl.innerText = forgotItems.map(o => {
+        const label = o._isPre ? 'Pré-Venda' : `#${o.numero_pedido} (${o.nome_cliente || 'Cliente'})`;
+        const url = formatUrl(o.link_conversa);
+        return `esqueceu né? responde o cara ai man${url ? ` (${url})` : ''} — ${label}`;
+      }).join('\n\n');
+      linksEl.innerHTML = forgotItems
+        .filter(o => o.link_conversa && o.link_conversa.trim())
+        .map(o => {
+          const url = formatUrl(o.link_conversa);
+          const label = o._isPre ? 'Abrir chat (Pré-Venda)' : `Abrir chat — #${o.numero_pedido} ${o.nome_cliente || ''}`;
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="link-btn btn-primary btn-sm" style="width:100%;">${label}</a>`;
+        }).join('');
+    } else {
+      titleEl.innerText = `LEMBRETE: ${clientNames}`;
+      subEl.innerText = '';
+      linksEl.innerHTML = '';
+    }
+
     document.getElementById('alarm-ring-modal').classList.remove('hidden');
     if (isAlarmRinging) return;
     isAlarmRinging = true;
@@ -1450,6 +1477,23 @@
   }
 
   function stopAlarmRinging() {
+    const nowMs = Date.now();
+    lastDueItems.forEach(o => {
+      const key = String(o.id);
+      if (o.status === 'Pendente' && o.proximo_alarme) {
+        if (!stoppedAlarmTracking[key] || stoppedAlarmTracking[key].baseAlarmIso !== o.proximo_alarme) {
+          stoppedAlarmTracking[key] = {
+            stoppedAt: nowMs,
+            baseAlarmIso: o.proximo_alarme,
+            reminded: false
+          };
+        } else {
+          // Já teve o segundo alarme por esquecimento e foi parado novamente
+          stoppedAlarmTracking[key].reminded = true;
+        }
+      }
+    });
+
     isAlarmRinging = false;
     if (alarmLoopInterval) { clearInterval(alarmLoopInterval); alarmLoopInterval = null; }
     if (activeCustomAudioObj) { activeCustomAudioObj.pause(); activeCustomAudioObj.currentTime = 0; }
@@ -1464,6 +1508,11 @@
     updateAlarmBadgesInDom();
 
     const all = [...orders, ...localPreSales];
+    const activeIds = new Set(all.filter(o => o.status === 'Pendente' && o.proximo_alarme).map(o => String(o.id)));
+    Object.keys(stoppedAlarmTracking).forEach(k => {
+      if (!activeIds.has(k)) delete stoppedAlarmTracking[k];
+    });
+
     const due = all.filter(o =>
       o.user_id === user.id && o.status === 'Pendente' && o.proximo_alarme &&
       new Date(o.proximo_alarme).getTime() <= nowMs
@@ -1473,10 +1522,27 @@
     if (due.length > 0) {
       document.title = `(${due.length}) Lembrete`;
       const hasNew = due.some(o => !triggeredAlarmIds.has(String(o.id)));
-      if (isWorkingHours && hasNew) {
+
+      const forgotDue = due.filter(o => {
+        const track = stoppedAlarmTracking[String(o.id)];
+        if (!track || track.reminded) return false;
+        if (track.baseAlarmIso !== o.proximo_alarme) return false;
+        const alarmTimeMs = new Date(o.proximo_alarme).getTime();
+        const refMs = Math.max(track.stoppedAt, alarmTimeMs);
+        return (nowMs - refMs) >= FORGOT_REMINDER_MS;
+      });
+
+      if (isWorkingHours && forgotDue.length > 0) {
+        forgotDue.forEach(o => {
+          triggeredAlarmIds.add(String(o.id));
+          if (stoppedAlarmTracking[String(o.id)]) stoppedAlarmTracking[String(o.id)].reminded = true;
+        });
+        const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
+        startAlarmRinging(names, forgotDue);
+      } else if (isWorkingHours && hasNew) {
         due.forEach(o => triggeredAlarmIds.add(String(o.id)));
         const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
-        startAlarmRinging(names);
+        startAlarmRinging(names, []);
       }
     } else if (!isAlarmRinging) {
       document.title = 'Setup Ninja — Pedidos';
