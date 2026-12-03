@@ -4,11 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Setup Ninja — Pedidos</title>
-  <script>
-    const s = document.createElement('script');
-    s.src = ['https://cdn.jsdelivr', 'net/npm/@supabase/supabase-js@2'].join('.');
-    document.head.appendChild(s);
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f4f4f5;
@@ -354,8 +350,8 @@
     <input type="text" id="nickname" placeholder="Apelido (para criar conta)">
     <input type="email" id="email" placeholder="E-mail">
     <input type="password" id="password" placeholder="Senha">
-    <button class="btn-primary" style="width:100%; margin-bottom:8px;" onclick="handleLogin()">Entrar</button>
-    <button class="btn-ghost" style="width:100%;" onclick="handleSignUp()">Criar conta</button>
+    <button type="button" class="btn-primary" style="width:100%; margin-bottom:8px;" onclick="handleLogin()">Entrar</button>
+    <button type="button" class="btn-ghost" style="width:100%;" onclick="handleSignUp()">Criar conta</button>
     <p id="msg" style="text-align:center; font-size:12.5px; margin:10px 0 0; color:#ef4444;"></p>
   </div>
 
@@ -366,7 +362,7 @@
           <div id="header-greeting" class="user-name">Olá!</div>
           <div id="user-email" class="user-sub"></div>
         </div>
-        <button class="btn-primary" onclick="openNewOrderModal()">+ Novo <span id="new-btn-label">Pedido</span></button>
+        <button type="button" class="btn-primary" onclick="openNewOrderModal()">+ Novo <span id="new-btn-label">Pedido</span></button>
       </div>
 
       <div id="admin-panel" class="master-bar hidden">
@@ -379,14 +375,14 @@
             <option value="Suporte Técnico">Suporte Técnico</option>
             <option value="Logística">Logística</option>
           </select>
-          <button id="edit-nick-btn" class="btn-ghost btn-sm hidden" onclick="editSelectedNickname()">Apelido</button>
+          <button type="button" id="edit-nick-btn" class="btn-ghost btn-sm hidden" onclick="editSelectedNickname()">Apelido</button>
         </div>
       </div>
 
       <div class="nav-row">
         <div class="tabs">
-          <button id="tab-pos" class="tab active" onclick="switchTab('pos')">Pós-Venda</button>
-          <button id="tab-pre" class="tab" onclick="switchTab('pre')">Pré-Venda</button>
+          <button type="button" id="tab-pos" class="tab active" onclick="switchTab('pos')">Pós-Venda</button>
+          <button type="button" id="tab-pre" class="tab" onclick="switchTab('pre')">Pré-Venda</button>
         </div>
         <div class="filters">
           <input type="text" id="search" placeholder="Buscar pedido, NF, chat..." onkeyup="render()">
@@ -403,10 +399,10 @@
 
       <div class="quick-replies">
         <span class="quick-label">Respostas rápidas:</span>
-        <button class="btn-ghost btn-sm" onclick="copyQuickText('Olá! Pode me informar o número do pedido ou CPF/CNPJ para verificarmos no sistema?')">Pedir pedido/CPF</button>
-        <button class="btn-ghost btn-sm" onclick="copyQuickText('Seu pedido já está em separação e despacho na logística. Assim que emitir o rastreio, atualizamos por aqui!')">Status logística</button>
-        <button class="btn-ghost btn-sm" onclick="copyQuickText('Recebemos seu caso no suporte técnico e já estamos analisando. Te retorno com a posição em breve!')">Análise suporte</button>
-        <button class="btn-ghost btn-sm" onclick="copyQuickText('Conseguiu concluir a compra ou ficou alguma dúvida sobre a configuração/prazo?')">Retorno pré-venda</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Olá! Pode me informar o número do pedido ou CPF/CNPJ para verificarmos no sistema?')">Pedir pedido/CPF</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Seu pedido já está em separação e despacho na logística. Assim que emitir o rastreio, atualizamos por aqui!')">Status logística</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Recebemos seu caso no suporte técnico e já estamos analisando. Te retorno com a posição em breve!')">Análise suporte</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Conseguiu concluir a compra ou ficou alguma dúvida sobre a configuração/prazo?')">Retorno pré-venda</button>
       </div>
     </div>
 
@@ -429,7 +425,7 @@
   <div class="modal-box wide">
     <div class="modal-top">
       <h3 id="new-modal-title">Novo Pedido</h3>
-      <button class="btn-ghost btn-sm" onclick="closeNewOrderModal()">✕</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="closeNewOrderModal()">✕</button>
     </div>
 
     <div id="pos-fields" class="row-2">
@@ -463,8 +459,8 @@
     <textarea id="new-note" rows="4" placeholder="Observação..."></textarea>
 
     <div class="modal-foot">
-      <button class="btn-ghost" onclick="closeNewOrderModal()">Cancelar</button>
-      <button class="btn-primary" onclick="addOrder()">Salvar</button>
+      <button type="button" class="btn-ghost" onclick="closeNewOrderModal()">Cancelar</button>
+      <button type="button" class="btn-primary" onclick="addOrder()">Salvar</button>
     </div>
   </div>
 </div>
@@ -474,7 +470,7 @@
   <div class="modal-box wide">
     <div class="modal-top">
       <h3 id="edit-modal-title">Detalhes</h3>
-      <button class="btn-ghost btn-sm" onclick="closeEditOrderModal()">✕</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="closeEditOrderModal()">✕</button>
     </div>
     <div id="edit-modal-meta" class="user-sub" style="margin-bottom:12px;"></div>
     <div class="row-2">
@@ -492,8 +488,8 @@
     </div>
     <textarea id="edit-note" rows="7" placeholder="Observações..."></textarea>
     <div class="modal-foot">
-      <button class="btn-ghost" onclick="closeEditOrderModal()">Fechar</button>
-      <button id="edit-save-btn" class="btn-primary" onclick="saveModalDetails()">Salvar</button>
+      <button type="button" class="btn-ghost" onclick="closeEditOrderModal()">Fechar</button>
+      <button type="button" id="edit-save-btn" class="btn-primary" onclick="saveModalDetails()">Salvar</button>
     </div>
   </div>
 </div>
@@ -503,15 +499,15 @@
   <div class="modal-box">
     <div class="modal-top">
       <h3>Som do alarme</h3>
-      <button class="btn-ghost btn-sm" onclick="closeSoundModal()">✕</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="closeSoundModal()">✕</button>
     </div>
     <div class="user-sub" style="margin-bottom:10px;">Atual: <strong id="current-sound-name" style="color:var(--text);">Padrão</strong></div>
     <input type="file" id="sound-file-input" accept="audio/*" onchange="handleSoundFileSelect(event)">
     <div class="modal-foot" style="justify-content:space-between;">
-      <button class="btn-ghost btn-sm" onclick="testCurrentSound()">Testar</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="testCurrentSound()">Testar</button>
       <div style="display:flex; gap:6px;">
-        <button class="btn-ghost btn-sm" onclick="resetDefaultSound()">Padrão</button>
-        <button class="btn-primary btn-sm" onclick="closeSoundModal()">OK</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="resetDefaultSound()">Padrão</button>
+        <button type="button" class="btn-primary btn-sm" onclick="closeSoundModal()">OK</button>
       </div>
     </div>
   </div>
@@ -523,11 +519,11 @@
     <div style="font-size:32px; margin-bottom:6px;">🔔</div>
     <h3 id="alarm-ring-text" style="margin:0 0 12px; font-size:16px; color:#ef4444; text-transform:uppercase;">LEMBRETE</h3>
     <div class="snooze-row">
-      <button class="btn-ghost btn-sm" onclick="snoozeAlarm(5)">+5 min</button>
-      <button class="btn-ghost btn-sm" onclick="snoozeAlarm(15)">+15 min</button>
-      <button class="btn-ghost btn-sm" onclick="snoozeAlarm(30)">+30 min</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="snoozeAlarm(5)">+5 min</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="snoozeAlarm(15)">+15 min</button>
+      <button type="button" class="btn-ghost btn-sm" onclick="snoozeAlarm(30)">+30 min</button>
     </div>
-    <button class="btn-danger" style="width:100%; background:#ef4444; color:#fff; border:none;" onclick="stopAlarmRinging()">Parar alarme</button>
+    <button type="button" class="btn-danger" style="width:100%; background:#ef4444; color:#fff; border:none;" onclick="stopAlarmRinging()">Parar alarme</button>
   </div>
 </div>
 
@@ -594,12 +590,14 @@
       const close = (val) => { backdrop.classList.add('hidden'); resolve(val); };
       if (type !== 'alert') {
         const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
         cancelBtn.className = 'btn-ghost';
         cancelBtn.innerText = 'Cancelar';
         cancelBtn.onclick = () => close(type === 'prompt' ? null : false);
         btnsEl.appendChild(cancelBtn);
       }
       const okBtn = document.createElement('button');
+      okBtn.type = 'button';
       okBtn.className = danger ? 'btn-danger' : 'btn-primary';
       if (danger) okBtn.style.cssText = 'background:#ef4444;color:#fff;border:none;';
       okBtn.innerText = type === 'alert' ? 'OK' : confirmText;
@@ -658,33 +656,54 @@
     el.innerText = t;
   }
 
+  function initSupabaseClient() {
+    if (sb) return true;
+    const lib = window.supabase;
+    if (!lib || typeof lib.createClient !== 'function') return false;
+    sb = lib.createClient(URL_SB, KEY_SB);
+    return true;
+  }
+
   function start() {
-    if (window.supabase) {
-      sb = window.supabase.createClient(URL_SB, KEY_SB);
-      sb.auth.getSession().then(({ data }) => { if (data.session) { user = data.session.user; openApp(); } });
-    } else setTimeout(start, 200);
+    if (initSupabaseClient()) {
+      sb.auth.getSession().then(({ data }) => {
+        if (data && data.session && data.session.user) {
+          user = data.session.user;
+          openApp();
+        }
+      }).catch(() => {});
+    } else {
+      setTimeout(start, 150);
+    }
   }
 
   async function ensureProfile(u, customNick = '') {
-    const nick = (customNick || u.user_metadata?.apelido || u.email.split('@')[0]).trim();
-    const { data } = await sb.from('perfis').select('*').eq('user_id', u.id).maybeSingle();
-    if (!data) await sb.from('perfis').insert([{ user_id: u.id, email: u.email, apelido: nick }]);
-    else if (customNick) await sb.from('perfis').update({ apelido: nick }).eq('user_id', u.id);
+    try {
+      const nick = (customNick || u.user_metadata?.apelido || u.email.split('@')[0]).trim();
+      const { data } = await sb.from('perfis').select('*').eq('user_id', u.id).maybeSingle();
+      if (!data) await sb.from('perfis').insert([{ user_id: u.id, email: u.email, apelido: nick }]);
+      else if (customNick) await sb.from('perfis').update({ apelido: nick }).eq('user_id', u.id);
+    } catch (e) {
+      console.warn('Perfil não sincronizado:', e);
+    }
   }
 
   async function handleLogin() {
-    if (!sb) return msg('Carregando...');
+    if (!initSupabaseClient()) return msg('Carregando conexão...');
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
+    if (!email || !password) return msg('Preencha e-mail e senha.');
+    msg('Entrando...', true);
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return msg('Erro: ' + error.message);
+    if (!data || !data.user) return msg('Não foi possível autenticar.');
     user = data.user;
     await ensureProfile(user);
-    openApp();
+    await openApp();
   }
 
   async function handleSignUp() {
-    if (!sb) return msg('Carregando...');
+    if (!initSupabaseClient()) return msg('Carregando conexão...');
     const nick = document.getElementById('nickname').value.trim();
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -692,11 +711,19 @@
     if (!email || password.length < 6) return msg('E-mail inválido ou senha < 6 dígitos.');
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { apelido: nick } } });
     if (error) return msg('Erro: ' + error.message);
-    if (data.session) { user = data.user; await ensureProfile(user, nick); openApp(); }
-    else msg('Conta criada! Faça login.', true);
+    if (data && data.session && data.user) {
+      user = data.user;
+      await ensureProfile(user, nick);
+      await openApp();
+    } else {
+      msg('Conta criada! Faça login.', true);
+    }
   }
 
-  async function handleLogout() { await sb.auth.signOut(); location.reload(); }
+  async function handleLogout() {
+    try { if (sb) await sb.auth.signOut(); } catch (e) {}
+    location.reload();
+  }
 
   async function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
@@ -708,10 +735,13 @@
     unlockAudioContext();
     populateFilterOptions();
     if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
+    updateHeaderInfo();
+    render();
     await load();
   }
 
   function updateHeaderInfo() {
+    if (!user) return;
     const sector = getUserSector(user.id);
     document.getElementById('header-greeting').innerText = getDisplayName(user.id, user.email);
     document.getElementById('header-sector').innerText = sector;
@@ -905,12 +935,22 @@
   }
 
   async function load() {
-    const [ordersRes, profilesRes] = await Promise.all([
-      sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true }),
-      sb.from('perfis').select('*')
-    ]);
-    if (profilesRes.data) { profiles = {}; profilesRes.data.forEach(p => { profiles[p.user_id] = p; }); }
-    if (ordersRes.data) { orders = ordersRes.data; }
+    if (!initSupabaseClient()) return;
+    try {
+      const [ordersRes, profilesRes] = await Promise.all([
+        sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true }),
+        sb.from('perfis').select('*')
+      ]);
+      if (profilesRes && profilesRes.data) {
+        profiles = {};
+        profilesRes.data.forEach(p => { profiles[p.user_id] = p; });
+      }
+      if (ordersRes && ordersRes.data) {
+        orders = ordersRes.data;
+      }
+    } catch (e) {
+      console.warn('Falha ao carregar dados:', e);
+    }
     updateHeaderInfo();
     updateAdminUsersList();
     render();
@@ -1155,16 +1195,16 @@
                 </select>
                 <input type="number" id="m-${o.id}" placeholder="min" min="1">
                 <input type="datetime-local" id="dt-${o.id}" class="hidden">
-                <button class="btn-ghost btn-sm" onclick="setCustomTimer('${o.id}', ${isPre})">Lembrar</button>
+                <button type="button" class="btn-ghost btn-sm" onclick="setCustomTimer('${o.id}', ${isPre})">Lembrar</button>
               </div>
               ${isPre
-                ? `<button class="btn-success btn-sm" onclick="finishPreSale('${o.id}')">${o.status === 'Finalizada' ? 'Reabrir' : 'COMPRA FINALIZADA'}</button>`
+                ? `<button type="button" class="btn-success btn-sm" onclick="finishPreSale('${o.id}')">${o.status === 'Finalizada' ? 'Reabrir' : 'COMPRA FINALIZADA'}</button>`
                 : (o.status !== 'Finalizado'
-                  ? `<button class="btn-primary btn-sm" onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido' : 'Reabrir'}</button>
-                     <button class="btn-success btn-sm" onclick="finishChat('${o.id}')">Finalizar</button>`
-                  : `<button class="btn-ghost btn-sm" onclick="toggle('${o.id}', 'Atendido')">Reabrir</button>`)
+                  ? `<button type="button" class="btn-primary btn-sm" onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido' : 'Reabrir'}</button>
+                     <button type="button" class="btn-success btn-sm" onclick="finishChat('${o.id}')">Finalizar</button>`
+                  : `<button type="button" class="btn-ghost btn-sm" onclick="toggle('${o.id}', 'Atendido')">Reabrir</button>`)
               }
-              <button class="btn-danger btn-sm" onclick="del('${o.id}', ${isPre})">Excluir</button>
+              <button type="button" class="btn-danger btn-sm" onclick="del('${o.id}', ${isPre})">Excluir</button>
             </div>
           ` : ''}
         </div>
