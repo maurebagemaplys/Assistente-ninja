@@ -403,7 +403,7 @@
   </style>
 </head>
 <body>
-  <div class="version-badge">beta 1.5.2 • 03/12/2026 15:09</div>
+  <div class="version-badge">beta 1.5.3 • 03/12/2026 15:15</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -864,28 +864,33 @@
   }
 
   async function handleLogin() {
-    if (!initSupabaseClient()) return msg('Carregando conexão...');
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    const rememberMe = document.getElementById('remember-me').checked;
-    if (!email || !password) return msg('Preencha e-mail e senha.');
+    try {
+      if (!initSupabaseClient()) return msg('Carregando conexão...');
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const rememberMe = document.getElementById('remember-me').checked;
+      if (!email || !password) return msg('Preencha e-mail e senha.');
 
-    if (rememberMe) {
-      localStorage.setItem(REMEMBER_EMAIL_KEY, email);
-      localStorage.removeItem(SESSION_ONLY_KEY);
-    } else {
-      localStorage.removeItem(REMEMBER_EMAIL_KEY);
-      localStorage.setItem(SESSION_ONLY_KEY, '1');
+      if (rememberMe) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+        localStorage.removeItem(SESSION_ONLY_KEY);
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        localStorage.setItem(SESSION_ONLY_KEY, '1');
+      }
+      sessionStorage.setItem('ninja_active_tab', '1');
+
+      msg('Entrando...', true);
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return msg('Erro: ' + error.message);
+      if (!data || !data.user) return msg('Não foi possível autenticar.');
+      user = data.user;
+      await ensureProfile(user);
+      await openApp();
+    } catch (err) {
+      console.error('Erro no login:', err);
+      msg('Falha ao entrar: ' + (err && err.message ? err.message : 'erro inesperado'));
     }
-    sessionStorage.setItem('ninja_active_tab', '1');
-
-    msg('Entrando...', true);
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return msg('Erro: ' + error.message);
-    if (!data || !data.user) return msg('Não foi possível autenticar.');
-    user = data.user;
-    await ensureProfile(user);
-    await openApp();
   }
 
   async function handleSignUp() {
@@ -1541,9 +1546,7 @@
     if (!ok) {
       await ninjaPopup({
         title: 'Pop-ups bloqueados no navegador',
-        desc: 'O Chrome bloqueou a abertura da mini-janela.
-
-Clique no ícone de "Pop-up bloqueado" no canto direito da barra de endereços (onde fica a URL do site), marque "Sempre permitir pop-ups e redirecionamentos deste site" e clique em Concluído.'
+        desc: 'O Chrome bloqueou a abertura da mini-janela.\n\nClique no ícone de "Pop-up bloqueado" no canto direito da barra de endereços (onde fica a URL do site), marque "Sempre permitir pop-ups e redirecionamentos deste site" e clique em Concluído.'
       });
     }
   }
