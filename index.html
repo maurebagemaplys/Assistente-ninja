@@ -141,7 +141,8 @@
     .alarm-input-group select { width: auto; min-width: 115px; margin-bottom: 10px; padding: 10px 8px; }
     @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
 
-    .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f97316; }
+    .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f97316; cursor: pointer; position: relative; }
+    .item:hover { border-color: #fb923c; transform: translateY(-1px); }
     .item.done { border-left-color: #10b981; }
     .item.closed { border-left-color: #6b7280; opacity: 0.72; }
     .item.overdue { border-left-color: #ef4444; background: var(--overdue-bg); }
@@ -152,26 +153,51 @@
     .Finalizado { background: #e4e4e7; color: #3f3f46; }
     .alarm-tag { font-size: 12px; font-weight: 600; color: #c2410c; background: #ffedd5; padding: 4px 8px; border-radius: 6px; }
     .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
-    .link-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
-    .link-row input { margin-bottom: 0; padding: 7px 10px; font-size: 13px; }
+    
+    .note-preview {
+      font-size: 13.5px;
+      color: var(--muted);
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+      max-height: 76px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .link-box {
-      flex: 1; display: flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 6px;
       background: var(--input-bg); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 8px; font-size: 13px;
+      padding: 5px 10px; border-radius: 8px; font-size: 12px;
       color: #fb923c; text-decoration: none; font-weight: 500;
-      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      margin-bottom: 8px;
     }
     body:not(.dark) .link-box { color: #ea580c; }
     .link-box:hover { border-color: #f97316; text-decoration: underline; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
     .mini-timer { display: flex; align-items: center; gap: 5px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); flex-wrap: wrap; }
     .mini-timer select { width: auto; margin: 0; padding: 5px 6px; font-size: 12px; }
     .mini-timer input[type="number"] { width: 62px; margin: 0; padding: 6px; text-align: center; }
     .mini-timer input[type="datetime-local"] { width: auto; margin: 0; padding: 5px 6px; font-size: 12px; }
 
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .toolbar-row input { flex: 1; min-width: 200px; margin: 0; }
+    .toolbar-row select { width: 200px; margin: 0; }
+
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 9999;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.76);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       display: flex; align-items: center; justify-content: center;
@@ -183,15 +209,28 @@
       border: 1px solid #f97316;
       border-top: 4px solid #f97316;
       border-radius: 16px;
-      padding: 22px;
-      max-width: 410px; width: 100%;
-      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.75), 0 0 20px rgba(249, 115, 22, 0.2);
+      padding: 24px;
+      max-width: 440px; width: 100%;
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8), 0 0 24px rgba(249, 115, 22, 0.25);
       color: var(--text);
     }
-    .modal-title { font-size: 17px; font-weight: 700; margin: 0 0 8px 0; display: flex; align-items: center; gap: 8px; }
+    .modal-card.large { max-width: 680px; }
+    .modal-card.alarm-ringing {
+      max-width: 480px;
+      border-color: #ef4444;
+      border-top-width: 6px;
+      text-align: center;
+      animation: pulseAlarm 0.85s infinite alternate;
+    }
+    .modal-title { font-size: 18px; font-weight: 700; margin: 0 0 10px 0; display: flex; align-items: center; gap: 8px; }
     .modal-desc { font-size: 14px; color: var(--muted); margin: 0 0 16px 0; line-height: 1.45; white-space: pre-line; }
-    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    
     @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    @keyframes pulseAlarm {
+      from { box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); transform: scale(0.99); }
+      to { box-shadow: 0 0 42px rgba(239, 68, 68, 0.9); transform: scale(1.01); }
+    }
 
     .hidden { display: none !important; }
   </style>
@@ -207,6 +246,7 @@
     </div>
   </div>
 
+  <!-- TELA DE LOGIN -->
   <div id="auth-screen" class="box auth-box">
     <h2 style="text-align:center; margin-top:0;">Assistente de Pedidos</h2>
     <input type="text" id="nickname" placeholder="Seu apelido (usado ao criar conta)">
@@ -217,14 +257,16 @@
     <p id="msg" style="text-align:center; font-size:13px; margin-top:10px; color:#ef4444;"></p>
   </div>
 
+  <!-- TELA PRINCIPAL -->
   <div id="app-screen" class="hidden">
     <div class="box header">
       <div>
         <strong style="font-size:18px;" id="header-greeting">Meus Atendimentos</strong><br>
         <small id="user-email" style="color:var(--muted);"></small>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <button id="audio-btn" onclick="enableAudio()">🔇 Som Desativado</button>
+        <button class="sec" onclick="openSoundModal()" title="Escolher som de notificação personalizado">🎵 Som</button>
         <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
     </div>
@@ -249,29 +291,11 @@
       <button id="min-banner-btn" class="min-btn" onclick="toggleBanner()" title="Minimizar/Expandir aviso">− Minimizar</button>
     </div>
 
-    <div class="box">
-      <h3 style="margin-top:0; font-size:16px;">+ Novo Pedido</h3>
-      <div class="form-grid">
-        <input type="text" id="new-num" placeholder="Nº Pedido (ex: #1042)">
-        <input type="text" id="new-cli" placeholder="Nome do Cliente">
-        <div class="alarm-input-group">
-          <select id="new-alarm-mode" onchange="toggleNewAlarmMode()">
-            <option value="min">Minutos</option>
-            <option value="hour">Horas</option>
-            <option value="date">Data/Hora</option>
-          </select>
-          <input type="number" id="new-mins" placeholder="Ex: 15" min="1" value="15">
-          <input type="datetime-local" id="new-datetime" class="hidden">
-        </div>
-      </div>
-      <input type="url" id="new-link" placeholder="🔗 Link da conversa no chat / WhatsApp (opcional)">
-      <textarea id="new-note" rows="2" placeholder="Anotações sobre o atendimento..."></textarea>
-      <button onclick="addOrder()">Salvar Pedido</button>
-    </div>
-
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()" style="margin:0;">
-      <select id="filter" onchange="render()" style="width:190px; margin:0;">
+    <!-- BARRA DE AÇÃO: BOTÃO NOVO PEDIDO + BUSCA + FILTRO -->
+    <div class="toolbar-row">
+      <button onclick="openNewOrderModal()" style="padding: 11px 16px; font-size: 14px;">+ Novo Pedido</button>
+      <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()">
+      <select id="filter" onchange="render()">
         <option value="Ativos" selected>Ativos (Pendente/Atendido)</option>
         <option value="Pendente">Somente Pendentes</option>
         <option value="Atendido">Somente Atendidos</option>
@@ -284,6 +308,7 @@
   </div>
 </div>
 
+<!-- MODAL GENÉRICO (ALERT / CONFIRM / PROMPT) -->
 <div id="custom-modal" class="modal-backdrop hidden">
   <div class="modal-card">
     <h3 id="modal-title" class="modal-title"></h3>
@@ -292,11 +317,104 @@
     <div id="modal-btns" class="modal-btns"></div>
   </div>
 </div>
+
+<!-- MODAL 1: NOVO PEDIDO -->
+<div id="new-order-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNewOrderModal()">
+  <div class="modal-card large">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 class="modal-title" style="margin:0;">+ Novo Pedido</h3>
+      <button class="sec" style="padding:5px 10px;" onclick="closeNewOrderModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <input type="text" id="new-num" placeholder="Nº Pedido (ex: #1042)">
+      <input type="text" id="new-cli" placeholder="Nome do Cliente">
+      <div class="alarm-input-group">
+        <select id="new-alarm-mode" onchange="toggleNewAlarmMode()">
+          <option value="min">Minutos</option>
+          <option value="hour">Horas</option>
+          <option value="date">Data/Hora</option>
+        </select>
+        <input type="number" id="new-mins" placeholder="Ex: 15" min="1" value="15">
+        <input type="datetime-local" id="new-datetime" class="hidden">
+      </div>
+    </div>
+    <input type="url" id="new-link" placeholder="🔗 Link da conversa no chat / WhatsApp (opcional)">
+    <textarea id="new-note" rows="5" placeholder="Anotações detalhadas sobre o atendimento..."></textarea>
+    <div class="modal-btns">
+      <button class="sec" onclick="closeNewOrderModal()">Cancelar</button>
+      <button onclick="addOrder()">Salvar Pedido</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: VISUALIZAR / EDITAR PEDIDO EM TELA GRANDE -->
+<div id="edit-order-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditOrderModal()">
+  <div class="modal-card large">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 id="edit-modal-title" class="modal-title" style="margin:0;">Detalhes do Pedido</h3>
+      <button class="sec" style="padding:5px 10px;" onclick="closeEditOrderModal()">✕</button>
+    </div>
+    <p id="edit-modal-meta" style="font-size:13px; color:var(--muted); margin:0 0 14px 0;"></p>
+    
+    <label style="font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;">🔗 Link da Conversa:</label>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="url" id="edit-link" placeholder="Cole o link da conversa aqui..." style="margin:0;">
+      <a id="edit-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-link hidden" style="white-space:nowrap;">Abrir Chat</a>
+    </div>
+
+    <label style="font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;">📝 Descrição / Anotações do Atendimento:</label>
+    <textarea id="edit-note" rows="10" style="font-size:15px; line-height:1.5; min-height:220px;" placeholder="Escreva todas as observações e detalhes do pedido aqui..."></textarea>
+    
+    <div class="modal-btns">
+      <button class="sec" onclick="closeEditOrderModal()">Fechar</button>
+      <button id="edit-save-btn" onclick="saveModalDetails()">Salvar Alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: ESCOLHER SOM DE NOTIFICAÇÃO -->
+<div id="sound-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSoundModal()">
+  <div class="modal-card">
+    <h3 class="modal-title">🎵 Som de Notificação</h3>
+    <p class="modal-desc">Escolha um arquivo de áudio do seu computador (MP3, WAV, OGG) ou mantenha o toque padrão do sistema.</p>
+    <div style="background:var(--input-bg); border:1px solid var(--border); padding:10px 12px; border-radius:8px; margin-bottom:12px; font-size:13px;">
+      <strong>Som atual:</strong> <span id="current-sound-name">Toque Padrão (Setup Ninja)</span>
+    </div>
+    <input type="file" id="sound-file-input" accept="audio/*" onchange="handleSoundFileSelect(event)">
+    <div class="modal-btns" style="justify-content:space-between;">
+      <button class="sec" onclick="testCurrentSound()">🔊 Testar Som</button>
+      <div style="display:flex; gap:8px;">
+        <button class="sec" onclick="resetDefaultSound()">Usar Padrão</button>
+        <button onclick="closeSoundModal()">Concluir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 4: POP-UP DE ALARME TOCANDO CONTINUAMENTE -->
+<div id="alarm-ring-modal" class="modal-backdrop hidden">
+  <div class="modal-card alarm-ringing">
+    <div style="font-size:40px; margin-bottom:8px;">🚨🔔🚨</div>
+    <h2 id="alarm-ring-text" style="font-size:21px; font-weight:800; color:#ef4444; margin:0 0 18px 0; line-height:1.35; text-transform:uppercase;">
+      LEMBRETE PEDIDO RESPONDE AI O CARA PÔ
+    </h2>
+    <button class="del" style="width:100%; justify-content:center; padding:14px; font-size:16px;" onclick="stopAlarmRinging()">
+      🛑 PARAR ALARME
+    </button>
+  </div>
+</div>
 <script>
   const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
   const ADMIN_EMAIL = 'diariogng1@gmail.com';
   let sb = null, user = null, orders = [], profiles = {}, audioOn = false, ctx = null, bannerMinimized = false;
+  let currentEditingId = null;
+
+  let customAudioDataUrl = localStorage.getItem('ninja_custom_sound') || null;
+  let customAudioName = localStorage.getItem('ninja_custom_sound_name') || 'Toque Padrão (Setup Ninja)';
+  let alarmLoopInterval = null;
+  let activeCustomAudioObj = null;
+  let isAlarmRinging = false;
 
   function ninjaPopup({ title, desc, type = 'alert', defaultValue = '', confirmText = 'Confirmar', danger = false }) {
     return new Promise((resolve) => {
@@ -342,6 +460,108 @@
         inputEl.onkeydown = (e) => { if (e.key === 'Enter') okBtn.click(); };
       }
     });
+  }
+
+  function openNewOrderModal() {
+    document.getElementById('new-order-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('new-num').focus(), 50);
+  }
+  function closeNewOrderModal() {
+    document.getElementById('new-order-modal').classList.add('hidden');
+  }
+
+  function openEditOrderModal(id) {
+    const o = orders.find(item => String(item.id) === String(id));
+    if (!o) return;
+    currentEditingId = o.id;
+    const isOwn = user && o.user_id === user.id;
+    const ownerNick = getDisplayName(o.user_id, o.criado_por);
+
+    document.getElementById('edit-modal-title').innerText = `Pedido #${o.numero_pedido} — ${o.nome_cliente}`;
+    document.getElementById('edit-modal-meta').innerText = `Status: ${o.status} • Atendente: ${ownerNick}`;
+    
+    const linkInp = document.getElementById('edit-link');
+    const noteInp = document.getElementById('edit-note');
+    const saveBtn = document.getElementById('edit-save-btn');
+    const openLinkBtn = document.getElementById('edit-open-link');
+
+    linkInp.value = o.link_conversa || '';
+    noteInp.value = o.anotacoes || '';
+    linkInp.disabled = !isOwn;
+    noteInp.disabled = !isOwn;
+
+    if (o.link_conversa) {
+      openLinkBtn.href = formatUrl(o.link_conversa);
+      openLinkBtn.classList.remove('hidden');
+    } else {
+      openLinkBtn.classList.add('hidden');
+    }
+
+    if (isOwn) saveBtn.classList.remove('hidden');
+    else saveBtn.classList.add('hidden');
+
+    document.getElementById('edit-order-modal').classList.remove('hidden');
+  }
+
+  function closeEditOrderModal() {
+    document.getElementById('edit-order-modal').classList.add('hidden');
+    currentEditingId = null;
+  }
+
+  async function saveModalDetails() {
+    if (!currentEditingId) return;
+    const noteVal = document.getElementById('edit-note').value;
+    const linkVal = document.getElementById('edit-link').value.trim();
+    const btn = document.getElementById('edit-save-btn');
+    
+    btn.innerText = 'Salvando...';
+    await sb.from('pedidos').update({ anotacoes: noteVal, link_conversa: linkVal }).eq('id', currentEditingId);
+    btn.innerText = '✅ Salvo!';
+    setTimeout(() => {
+      btn.innerText = 'Salvar Alterações';
+      closeEditOrderModal();
+      load();
+    }, 650);
+  }
+
+  function openSoundModal() {
+    document.getElementById('current-sound-name').innerText = customAudioName;
+    document.getElementById('sound-file-input').value = '';
+    document.getElementById('sound-modal').classList.remove('hidden');
+  }
+  function closeSoundModal() {
+    document.getElementById('sound-modal').classList.add('hidden');
+  }
+  function handleSoundFileSelect(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 3.5 * 1024 * 1024) {
+      return ninjaPopup({ title: '⚠️ Arquivo Muito Grande', desc: 'Escolha um áudio menor que 3.5 MB para salvar no navegador.' });
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      customAudioDataUrl = ev.target.result;
+      customAudioName = file.name;
+      try {
+        localStorage.setItem('ninja_custom_sound', customAudioDataUrl);
+        localStorage.setItem('ninja_custom_sound_name', customAudioName);
+        document.getElementById('current-sound-name').innerText = customAudioName;
+      } catch (err) {
+        ninjaPopup({ title: '⚠️ Limite de Armazenamento', desc: 'O áudio é muito pesado para o cache local. Tente um arquivo MP3 mais curto.' });
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+  function resetDefaultSound() {
+    customAudioDataUrl = null;
+    customAudioName = 'Toque Padrão (Setup Ninja)';
+    localStorage.removeItem('ninja_custom_sound');
+    localStorage.removeItem('ninja_custom_sound_name');
+    document.getElementById('current-sound-name').innerText = customAudioName;
+  }
+  function testCurrentSound() {
+    if (!audioOn) enableAudio(false);
+    playSingleAlertSound();
   }
 
   function isAdmin() {
@@ -613,6 +833,7 @@
     document.getElementById('new-note').value = '';
     document.getElementById('new-alarm-mode').value = 'min';
     toggleNewAlarmMode();
+    closeNewOrderModal();
     load();
   }
 
@@ -664,15 +885,6 @@
     load();
   }
 
-  async function saveDetails(id) {
-    const noteVal = document.getElementById('n-' + id).value;
-    const linkVal = document.getElementById('l-' + id).value.trim();
-    await sb.from('pedidos').update({ anotacoes: noteVal, link_conversa: linkVal }).eq('id', id);
-    const b = document.getElementById('bn-' + id);
-    b.innerText = '✅ Salvo!';
-    setTimeout(() => { b.innerText = 'Salvar Alterações'; load(); }, 1000);
-  }
-
   async function del(id) {
     const ok = await ninjaPopup({
       title: '🗑️ Excluir Pedido',
@@ -714,13 +926,6 @@
     return url.startsWith('http://') || url.startsWith('https://') ? url : 'https://' + url;
   }
 
-  function editLink(id) {
-    document.getElementById('link-view-' + id).classList.add('hidden');
-    const inp = document.getElementById('l-' + id);
-    inp.classList.remove('hidden');
-    inp.focus();
-  }
-
   function render() {
     const q = document.getElementById('search').value.toLowerCase();
     const f = document.getElementById('filter').value;
@@ -741,34 +946,24 @@
       const isOwn = user && o.user_id === user.id;
       const ownerNick = getDisplayName(o.user_id, o.criado_por);
       const cardClass = o.status === 'Finalizado' ? 'closed' : (o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : ''));
+      const noteText = o.anotacoes && o.anotacoes.trim() ? o.anotacoes : 'Clique no card para visualizar ou adicionar uma descrição...';
+
       return `
-      <div class="item ${cardClass}">
+      <div class="item ${cardClass}" onclick="openEditOrderModal('${o.id}')" title="Clique para abrir e editar a descrição em tela grande">
         <div class="top">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
             ${isAdmin() ? `<span class="owner-tag">👤 ${ownerNick}</span>` : ''}
             ${o.status === 'Pendente' ? `<span class="alarm-tag ${timeInfo.late ? 'late' : ''}">${timeInfo.text}</span>` : ''}
-            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:4px 10px; font-size:12px;">💬 Abrir Conversa</a>` : ''}
+            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:4px 10px; font-size:12px;" onclick="event.stopPropagation()">💬 Abrir Conversa</a>` : ''}
           </div>
           <span class="badge ${o.status}">${o.status}</span>
         </div>
-        <div class="link-row">
-          ${safeUrl ? `
-            <div id="link-view-${o.id}" style="display:flex; flex:1; gap:6px; min-width:0;">
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="link-box" title="Abrir link em nova aba">
-                🔗 ${o.link_conversa}
-              </a>
-              ${isOwn ? `<button class="sec" style="padding:6px 10px;" onclick="editLink('${o.id}')" title="Editar link">✏️</button>` : ''}
-            </div>
-            <input type="url" id="l-${o.id}" class="hidden" placeholder="🔗 Cole o link da conversa aqui..." value="${o.link_conversa}">
-          ` : `
-            <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui..." value="" ${!isOwn ? 'disabled' : ''}>
-          `}
-        </div>
-        <textarea id="n-${o.id}" rows="2" placeholder="Anotações..." ${!isOwn ? 'disabled' : ''}>${o.anotacoes || ''}</textarea>
+
+        <div class="note-preview">${noteText}</div>
+
         ${isOwn ? `
-          <div class="actions">
-            <button id="bn-${o.id}" class="sec" onclick="saveDetails('${o.id}')">Salvar Alterações</button>
+          <div class="actions" onclick="event.stopPropagation()">
             <div class="mini-timer">
               <span style="font-size:12px;">Alarme:</span>
               <select id="mode-${o.id}" onchange="toggleCardAlarmMode('${o.id}')">
@@ -788,12 +983,12 @@
             `}
             <button class="del" onclick="del('${o.id}')">Excluir</button>
           </div>
-        ` : `<small style="color:var(--muted);">👁️ Modo visualização (atendente: ${ownerNick})</small>`}
+        ` : `<small style="color:var(--muted);">👁️ Modo visualização (atendente: ${ownerNick}) — clique para ler descrição completa</small>`}
       </div>`;
     }).join('') : '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
   }
 
-  function enableAudio() {
+  function enableAudio(playPreview = true) {
     if (!audioOn) {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === 'suspended') ctx.resume();
@@ -801,17 +996,19 @@
       const b = document.getElementById('audio-btn');
       b.innerText = '🔊 Som Ativo';
       b.classList.add('on');
-      beep();
-    } else {
+      if (playPreview) playSingleAlertSound();
+    } else if (playPreview) {
       audioOn = false;
+      stopAlarmRinging();
       const b = document.getElementById('audio-btn');
       b.innerText = '🔇 Som Desativado';
       b.classList.remove('on');
     }
   }
 
-  function beep() {
-    if (!audioOn || !ctx) return;
+  function playDefaultBeep() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
     const t = ctx.currentTime;
     const notes = [523.25, 659.25, 783.99];
     notes.forEach((freq, i) => {
@@ -825,6 +1022,52 @@
     });
   }
 
+  function playSingleAlertSound() {
+    if (customAudioDataUrl) {
+      try {
+        if (activeCustomAudioObj) {
+          activeCustomAudioObj.pause();
+          activeCustomAudioObj.currentTime = 0;
+        }
+        activeCustomAudioObj = new Audio(customAudioDataUrl);
+        activeCustomAudioObj.play().catch(() => playDefaultBeep());
+      } catch (e) {
+        playDefaultBeep();
+      }
+    } else {
+      playDefaultBeep();
+    }
+  }
+
+  function startAlarmRinging(clientNames) {
+    const label = document.getElementById('alarm-ring-text');
+    label.innerText = `LEMBRETE PEDIDO (${clientNames}) RESPONDE AI O CARA PÔ`;
+    document.getElementById('alarm-ring-modal').classList.remove('hidden');
+
+    if (isAlarmRinging) return;
+    isAlarmRinging = true;
+
+    if (audioOn) playSingleAlertSound();
+    alarmLoopInterval = setInterval(() => {
+      if (audioOn && isAlarmRinging) {
+        playSingleAlertSound();
+      }
+    }, 1800);
+  }
+
+  function stopAlarmRinging() {
+    isAlarmRinging = false;
+    if (alarmLoopInterval) {
+      clearInterval(alarmLoopInterval);
+      alarmLoopInterval = null;
+    }
+    if (activeCustomAudioObj) {
+      activeCustomAudioObj.pause();
+      activeCustomAudioObj.currentTime = 0;
+    }
+    document.getElementById('alarm-ring-modal').classList.add('hidden');
+  }
+
   const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
   w.onmessage = async () => {
     const d = new Date(), day = d.getDay(), h = d.getHours();
@@ -836,10 +1079,12 @@
     if (dueOrders.length > 0) {
       document.title = `⚠️ (${dueOrders.length}) RESPONDER CLIENTE!`;
       if (isWorkingHours) {
-        beep();
         toggleBanner(true);
         const names = dueOrders.map(o => o.nome_cliente).join(', ');
         document.getElementById('status-banner').innerHTML = `🔔 <strong>HORA DE RESPONDER:</strong> ${names}! (Próximo toque em 10 min se continuar pendente)`;
+        
+        startAlarmRinging(names);
+
         for (const item of dueOrders) {
           const snooze = new Date(nowMs + 10 * 60000).toISOString();
           await sb.from('pedidos').update({ proximo_alarme: snooze }).eq('id', item.id);
@@ -847,7 +1092,9 @@
         load();
       }
     } else {
-      document.title = 'Setup Ninja — Assistente de Pedidos';
+      if (!isAlarmRinging) {
+        document.title = 'Setup Ninja — Assistente de Pedidos';
+      }
       render();
     }
   };
