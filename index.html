@@ -1,348 +1,346 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Setup Ninja — Assistente de Pedidos</title>
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    const s = document.createElement('script');
+    s.src = ['https://cdn.jsdelivr', 'net/npm/@supabase/supabase-js@2'].join('.');
+    document.head.appendChild(s);
+  </script>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --input-bg: #ffffff;
-      --sec-bg: #f1f5f9;
-      --sec-text: #0f172a;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --danger-bg: #fee2e2;
-      --danger-text: #991b1b;
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --overlay: rgba(243, 244, 246, 0.55);
+      --text: #1f2937;
+      --muted: #4b5563;
+      --border: rgba(209, 213, 219, 0.7);
+      --input-bg: rgba(255, 255, 255, 0.92);
+      --sec-bg: #e5e7eb;
+      --sec-text: #1f2937;
+      --info-bg: rgba(239, 246, 255, 0.88);
+      --overdue-bg: rgba(254, 242, 242, 0.92);
+      --logo-filter: invert(1);
     }
 
     body.dark {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --input-bg: #0f172a;
+      --card-bg: rgba(15, 23, 42, 0.76);
+      --overlay: rgba(10, 15, 28, 0.45);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: rgba(59, 130, 246, 0.25);
+      --input-bg: rgba(30, 41, 59, 0.9);
       --sec-bg: #334155;
-      --sec-text: #f8fafc;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --danger-bg: #450a0a;
-      --danger-text: #fca5a5;
+      --sec-text: #f3f4f6;
+      --info-bg: rgba(30, 58, 138, 0.78);
+      --overdue-bg: rgba(127, 29, 29, 0.85);
+      --logo-filter: none;
     }
 
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: background-color 0.25s, color 0.25s; }
+    
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
       margin: 0;
-      padding: 20px;
-      transition: background 0.2s, color 0.2s;
+      min-height: 100vh;
+      color: var(--text);
+      padding: 16px;
+      background-image: linear-gradient(var(--overlay), var(--overlay)), url('fundo.png');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
     }
 
-    .container { max-width: 780px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
 
-    .header-bar {
-      display: flex;
-      justify-content: space-between;
+    .top-brand {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
       margin-bottom: 16px;
+      gap: 10px;
     }
-    .header-bar h2 { margin: 0; }
-    .header-actions { display: flex; gap: 8px; }
+    .brand-center { grid-column: 2; display: flex; justify-content: center; align-items: center; }
+    .brand-center img { max-height: 54px; width: auto; filter: var(--logo-filter); mix-blend-mode: lighten; }
+    body:not(.dark) .brand-center img { mix-blend-mode: multiply; }
+    .brand-right { grid-column: 3; display: flex; justify-content: flex-end; }
 
-    .card {
-      background: var(--card);
+    .box, .item {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
       padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      border-radius: 14px;
       margin-bottom: 16px;
-      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
     }
 
-    .hidden { display: none !important; }
-
+    .auth-box { max-width: 400px; margin: 30px auto; }
+    
     input, textarea, select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-      background: var(--input-bg);
-      color: var(--text);
+      width: 100%; padding: 10px 12px; margin-bottom: 10px;
+      border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+      background: var(--input-bg); color: var(--text);
     }
 
-    button {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 13px;
+    button, .btn-link {
+      background: #2563eb; color: #fff; border: none; padding: 10px 14px;
+      border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
-    button:hover { background: var(--primary-hover); }
-    button.sec { background: var(--sec-bg); color: var(--sec-text); border: 1px solid var(--border); }
-    button.del { background: var(--danger-bg); color: var(--danger-text); }
+    button:hover, .btn-link:hover { background: #1d4ed8; }
+    button.sec { background: var(--sec-bg); color: var(--sec-text); }
+    button.sec:hover { opacity: 0.85; }
+    button.del { background: #ef4444; color: #fff; }
+    button.on { background: #10b981; color: #fff; }
 
-    .row { display: flex; gap: 10px; }
-    .row > * { flex: 1; }
-
-    .item {
-      border-left: 4px solid #f59e0b;
-      padding: 14px;
-      background: var(--card);
-      border-radius: 8px;
-      margin-bottom: 12px;
-      border-top: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    
+    .info {
+      background: var(--info-bg); backdrop-filter: blur(8px);
+      padding: 12px 14px; border-radius: 10px; font-size: 13px;
+      border-left: 4px solid #2563eb; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
-    .item.done { border-left-color: #10b981; opacity: 0.85; }
-    .item.overdue { border-left-color: #ef4444; }
+    .info.minimized { padding: 8px 14px; }
+    .min-btn { background: rgba(255,255,255,0.15); color: var(--text); padding: 4px 10px; font-size: 12px; flex-shrink: 0; }
 
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
-    .badge { padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .form-grid { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
+    @media (max-width: 650px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f59e0b; }
+    .item.done { border-left-color: #10b981; opacity: 0.82; }
+    .item.overdue { border-left-color: #ef4444; background: var(--overdue-bg); }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     .Pendente { background: #fef3c7; color: #92400e; }
     .Atendido { background: #d1fae5; color: #065f46; }
-
-    .alarm-tag { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--sec-bg); color: var(--muted); font-weight: 500; }
-    .alarm-tag.late { background: #fee2e2; color: #b91c1c; font-weight: 700; }
-
+    .alarm-tag { font-size: 12px; font-weight: 600; color: #1d4ed8; background: #dbeafe; padding: 4px 8px; border-radius: 6px; }
+    .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
     .link-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
     .link-row input { margin-bottom: 0; padding: 7px 10px; font-size: 13px; }
-    .link-box {
-      flex: 1; display: flex; align-items: center; gap: 6px;
-      background: var(--input-bg); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 8px; font-size: 13px;
-      color: #3b82f6; text-decoration: none; font-weight: 500;
-      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    }
-    .link-box:hover { border-color: #3b82f6; text-decoration: underline; }
-
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .mini-timer { display: flex; align-items: center; gap: 4px; background: var(--sec-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
-    .mini-timer input { width: 58px; margin: 0; padding: 5px 6px; font-size: 12px; text-align: center; }
-
-    .banner {
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      padding: 12px 16px;
-      border-radius: 8px;
-      margin-bottom: 14px;
-      font-size: 14px;
-    }
-
-    @media (max-width: 600px) {
-      .row { flex-direction: column; gap: 0; }
-    }
+    .mini-timer { display: flex; align-items: center; gap: 4px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
+    .mini-timer input { width: 65px; margin: 0; padding: 6px; text-align: center; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 <div class="container">
-
-  <div class="header-bar">
-    <h2>🥷 Setup Ninja — Pedidos</h2>
-    <div class="header-actions">
-      <button id="theme-btn" class="sec" onclick="toggleTheme()">🌙 Escuro</button>
-      <button id="logout-btn" class="sec hidden" onclick="logout()">Sair</button>
+  <div class="top-brand">
+    <div class="brand-center">
+      <img src="logo.png" alt="Setup Ninja">
+    </div>
+    <div class="brand-right">
+      <button id="theme-btn" class="sec" onclick="toggleTheme()">☀️ Modo Claro</button>
     </div>
   </div>
 
-  <!-- TELA DE LOGIN -->
-  <div id="auth-box" class="card">
-    <h3 style="margin-top:0;">Entrar no Painel</h3>
-    <input type="email" id="email" placeholder="Seu e-mail" />
-    <input type="password" id="password" placeholder="Sua senha" />
-    <button onclick="login()" style="width:100%;">Entrar</button>
-    <p id="auth-msg" style="color:#dc2626; font-size:13px; margin-bottom:0;"></p>
+  <div id="auth-screen" class="box auth-box">
+    <h2 style="text-align:center; margin-top:0;">Assistente de Pedidos</h2>
+    <input type="email" id="email" placeholder="Seu e-mail">
+    <input type="password" id="password" placeholder="Sua senha (mín. 6 dígitos)">
+    <button style="width:100%; margin-bottom:8px; justify-content:center;" onclick="handleLogin()">Entrar</button>
+    <button class="sec" style="width:100%; justify-content:center;" onclick="handleSignUp()">Criar Nova Conta</button>
+    <p id="msg" style="text-align:center; font-size:13px; margin-top:10px; color:#ef4444;"></p>
   </div>
 
-  <!-- PAINEL PRINCIPAL -->
-  <div id="app-box" class="hidden">
-    <div id="status-banner" class="banner hidden"></div>
-
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong>Novo Pedido / Atendimento</strong>
-        <button class="sec" onclick="testAlarm()">🔔 Testar Som</button>
-      </div>
-      <div class="row">
-        <input id="p-num" placeholder="Nº Pedido (ex: 1042)" />
-        <input id="p-nome" placeholder="Nome do Cliente" />
-      </div>
-      <input type="url" id="p-link" placeholder="🔗 Link da conversa (WhatsApp, Instagram, Mercado Livre...)" />
-      <div class="row">
-        <textarea id="p-nota" rows="2" placeholder="Anotações (o que falta resolver, dúvidas, etc.)" style="flex:2;"></textarea>
-        <div style="flex:1;">
-          <input type="number" id="p-min" value="60" min="1" title="Tempo em minutos para o primeiro alerta" />
-          <div style="font-size:11px; color:var(--muted); margin-top:-6px; margin-bottom:8px;">Alerta em (minutos)</div>
-        </div>
-      </div>
-      <button onclick="addOrder()" style="width:100%;">+ Salvar Pedido</button>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <input id="search" placeholder="Buscar por nome ou nº do pedido..." oninput="render()" style="flex:2; margin-bottom:0;" />
-        <select id="filter" onchange="render()" style="margin-bottom:0;">
-          <option value="Todos">Todos os status</option>
-          <option value="Pendente" selected>Somente Pendentes</option>
-          <option value="Atendido">Somente Atendidos</option>
-        </select>
+  <div id="app-screen" class="hidden">
+    <div class="box header">
+      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email" style="color:var(--muted);"></small></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="audio-btn" onclick="enableAudio()">🔇 Som Desativado</button>
+        <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
     </div>
 
-    <div id="list"></div>
+    <div class="info" id="status-box">
+      <div id="status-banner">
+        ⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). Deixe esta aba aberta e clique em "Som Desativado" para ativar.
+      </div>
+      <button id="min-banner-btn" class="min-btn" onclick="toggleBanner()" title="Minimizar/Expandir aviso">− Minimizar</button>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top:0; font-size:16px;">+ Novo Pedido</h3>
+      <div class="form-grid">
+        <input type="text" id="new-num" placeholder="Nº Pedido (ex: #1042)">
+        <input type="text" id="new-cli" placeholder="Nome do Cliente">
+        <input type="number" id="new-mins" placeholder="Lembrar em (min)" min="1" value="15">
+      </div>
+      <input type="url" id="new-link" placeholder="🔗 Link da conversa no chat / WhatsApp (opcional)">
+      <textarea id="new-note" rows="2" placeholder="Anotações sobre o atendimento..."></textarea>
+      <button onclick="addOrder()">Salvar Pedido</button>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()" style="margin:0;">
+      <select id="filter" onchange="render()" style="width:150px; margin:0;">
+        <option value="Todos">Todos</option>
+        <option value="Pendente" selected>Pendentes</option>
+        <option value="Atendido">Atendidos</option>
+      </select>
+    </div>
+
+    <div id="list">Carregando...</div>
   </div>
 </div>
 <script>
-  const SUPABASE_URL = 'https://supabase.co';
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtiYnhzcWhsbGdjdHFlcXhuY2ZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1MDgxMTMsImV4cCI6MjA5MTA4NDExM30.tGfbx6-yG7O2J66y2N7R0nZ4_s_E9gW3C2c1Y5sK6x4';
+  const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
+  const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
+  let sb = null, user = null, orders = [], audioOn = false, ctx = null, bannerMinimized = false;
 
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  let orders = [], user = null;
+  function toggleBanner(forceExpand = false) {
+    const box = document.getElementById('status-box');
+    const txt = document.getElementById('status-banner');
+    const btn = document.getElementById('min-banner-btn');
+    if (forceExpand) bannerMinimized = false;
+    else bannerMinimized = !bannerMinimized;
 
-  // --- TEMA CLARO / ESCURO ---
-  function applyTheme(theme) {
-    const isDark = theme === 'dark';
-    document.body.classList.toggle('dark', isDark);
-    document.getElementById('theme-btn').innerText = isDark ? '☀️ Claro' : '🌙 Escuro';
-  }
-  function toggleTheme() {
-    const next = document.body.classList.contains('dark') ? 'light' : 'dark';
-    localStorage.setItem('setupninja_theme', next);
-    applyTheme(next);
-  }
-  applyTheme(localStorage.getItem('setupninja_theme') || 'light');
-
-  // --- AUTENTICAÇÃO ---
-  async function start() {
-    const { data } = await sb.auth.getSession();
-    if (data.session) {
-      user = data.session.user;
-      document.getElementById('auth-box').classList.add('hidden');
-      document.getElementById('app-box').classList.remove('hidden');
-      document.getElementById('logout-btn').classList.remove('hidden');
-      load();
+    if (bannerMinimized) {
+      box.classList.add('minimized');
+      txt.innerHTML = '⏰ <strong>Alarme Ativo</strong> (09h–18h)';
+      btn.innerText = '+ Expandir';
+    } else {
+      box.classList.remove('minimized');
+      txt.innerHTML = '⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). Deixe esta aba aberta e clique em "Som Desativado" para ativar.';
+      btn.innerText = '− Minimizar';
     }
   }
 
-  async function login() {
+  function applyTheme(theme) {
+    const btn = document.getElementById('theme-btn');
+    if (theme === 'dark') {
+      document.body.classList.add('dark');
+      btn.innerText = '☀️ Modo Claro';
+    } else {
+      document.body.classList.remove('dark');
+      btn.innerText = '🌙 Modo Escuro';
+    }
+  }
+  function toggleTheme() {
+    const isDark = document.body.classList.toggle('dark');
+    const next = isDark ? 'dark' : 'light';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+  }
+  applyTheme(localStorage.getItem('theme') || 'dark');
+
+  function msg(t, ok = false) {
+    const el = document.getElementById('msg');
+    el.style.color = ok ? '#10b981' : '#ef4444';
+    el.innerText = t;
+  }
+
+  function start() {
+    if (window.supabase) {
+      sb = window.supabase.createClient(URL_SB, KEY_SB);
+      sb.auth.getSession().then(({ data }) => { if (data.session) { user = data.session.user; openApp(); } });
+    } else { setTimeout(start, 200); }
+  }
+
+  async function handleLogin() {
+    if (!sb) return msg('Carregando servidor...');
+    msg('Entrando...', true);
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) document.getElementById('auth-msg').innerText = 'Erro: ' + error.message;
-    else start();
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return msg('Erro: ' + error.message);
+    user = data.user; openApp();
   }
 
-  async function logout() {
-    await sb.auth.signOut();
-    location.reload();
+  async function handleSignUp() {
+    if (!sb) return msg('Carregando servidor...');
+    msg('Criando conta...', true);
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    if (!email || password.length < 6) return msg('Use e-mail válido e senha com 6+ dígitos.');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return msg('Erro: ' + error.message);
+    if (data.session) { user = data.user; openApp(); }
+    else { msg('Conta criada! Agora clique em Entrar.', true); }
   }
 
-  // --- DADOS ---
-  async function load() {
-    const { data, error } = await sb.from('pedidos').select('*').order('created_at', { ascending: false });
-    if (error) { alert('Erro ao carregar: ' + error.message); return; }
-    orders = data || [];
-    render();
-  }
+  async function handleLogout() { await sb.auth.signOut(); location.reload(); }
 
-  async function addOrder() {
-    const numero_pedido = document.getElementById('p-num').value.trim();
-    const nome_cliente = document.getElementById('p-nome').value.trim();
-    const link_conversa = document.getElementById('p-link').value.trim();
-    const anotacoes = document.getElementById('p-nota').value.trim();
-    const mins = parseInt(document.getElementById('p-min').value) || 60;
-
-    if (!numero_pedido || !nome_cliente) return alert('Preencha o Nº do Pedido e o Nome do Cliente.');
-
-    const proximo_alarme = new Date(Date.now() + mins * 60000).toISOString();
-    const { error } = await sb.from('pedidos').insert([{
-      user_id: user.id,
-      numero_pedido,
-      nome_cliente,
-      link_conversa,
-      anotacoes,
-      status: 'Pendente',
-      proximo_alarme
-    }]);
-
-    if (error) return alert('Erro ao salvar: ' + error.message);
-
-    document.getElementById('p-num').value = '';
-    document.getElementById('p-nome').value = '';
-    document.getElementById('p-link').value = '';
-    document.getElementById('p-nota').value = '';
-    document.getElementById('p-min').value = '60';
+  function openApp() {
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app-screen').classList.remove('hidden');
+    document.getElementById('user-email').innerText = user.email;
     load();
   }
 
-  async function saveDetails(id) {
-    const anotacoes = document.getElementById('n-' + id).value;
-    const link_conversa = document.getElementById('l-' + id).value.trim();
-    const btn = document.getElementById('bn-' + id);
+  async function load() {
+    const { data } = await sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true });
+    if (data) { orders = data; render(); }
+  }
 
-    const { error } = await sb.from('pedidos').update({ anotacoes, link_conversa }).eq('id', id);
-    if (error) return alert('Erro ao atualizar: ' + error.message);
+  async function addOrder() {
+    const num = document.getElementById('new-num').value.trim();
+    const cli = document.getElementById('new-cli').value.trim();
+    const link = document.getElementById('new-link').value.trim();
+    const note = document.getElementById('new-note').value.trim();
+    const mins = parseInt(document.getElementById('new-mins').value) || 15;
+    if (!num || !cli) return alert('Preencha número e cliente.');
 
-    btn.innerText = 'Salvo ✔';
-    setTimeout(() => { btn.innerText = 'Salvar Alterações'; load(); }, 900);
+    const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
+    await sb.from('pedidos').insert([{
+      user_id: user.id, numero_pedido: num, nome_cliente: cli,
+      link_conversa: link, anotacoes: note, status: 'Pendente', proximo_alarme: nextAlarm
+    }]);
+
+    document.getElementById('new-num').value = '';
+    document.getElementById('new-cli').value = '';
+    document.getElementById('new-link').value = '';
+    document.getElementById('new-note').value = '';
+    document.getElementById('new-mins').value = '15';
+    load();
   }
 
   async function setCustomTimer(id) {
     const mins = parseInt(document.getElementById('m-' + id).value);
-    if (!mins || mins < 1) return alert('Digite os minutos (ex: 15, 30, 120).');
-    const proximo_alarme = new Date(Date.now() + mins * 60000).toISOString();
-    await sb.from('pedidos').update({ proximo_alarme }).eq('id', id);
-    toggleBanner(false);
+    if (!mins || mins < 1) return alert('Digite os minutos (ex: 12 ou 30).');
+    const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
+    await sb.from('pedidos').update({ proximo_alarme: nextAlarm, status: 'Pendente' }).eq('id', id);
     load();
   }
 
-  async function toggle(id, current) {
-    const status = current === 'Pendente' ? 'Atendido' : 'Pendente';
-    const proximo_alarme = status === 'Pendente' ? new Date(Date.now() + 60 * 60000).toISOString() : null;
-    await sb.from('pedidos').update({ status, proximo_alarme }).eq('id', id);
-    toggleBanner(false);
+  async function toggle(id, st) {
+    const newSt = st === 'Pendente' ? 'Atendido' : 'Pendente';
+    const updateData = { status: newSt };
+    if (newSt === 'Pendente') {
+      updateData.proximo_alarme = new Date(Date.now() + 15 * 60000).toISOString();
+    }
+    await sb.from('pedidos').update(updateData).eq('id', id);
     load();
+  }
+
+  async function saveDetails(id) {
+    const noteVal = document.getElementById('n-' + id).value;
+    const linkVal = document.getElementById('l-' + id).value.trim();
+    await sb.from('pedidos').update({ anotacoes: noteVal, link_conversa: linkVal }).eq('id', id);
+    const b = document.getElementById('bn-' + id);
+    b.innerText = '✅ Salvo!';
+    setTimeout(() => { b.innerText = 'Salvar Alterações'; load(); }, 1000);
   }
 
   async function del(id) {
-    if (confirm('Excluir este pedido permanentemente?')) {
-      await sb.from('pedidos').delete().eq('id', id);
-      load();
-    }
+    if (confirm('Excluir pedido?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
   }
-  function formatTimeLeft(iso) {
-    if (!iso) return { text: 'Sem alarme', late: false };
-    const diff = new Date(iso).getTime() - Date.now();
-    const mins = Math.ceil(diff / 60000);
-    if (mins <= 0) return { text: '⏰ Alarme vencido!', late: true };
-    if (mins < 60) return { text: `⏳ Alerta em ${mins} min`, late: false };
-    const h = Math.floor(mins / 60), m = mins % 60;
-    return { text: `⏳ Alerta em ${h}h${m ? m + 'm' : ''}`, late: false };
+
+  function formatTimeLeft(isoDate) {
+    if (!isoDate) return { text: 'Sem alarme', late: false };
+    const diffMs = new Date(isoDate).getTime() - Date.now();
+    const diffMins = Math.ceil(diffMs / 60000);
+    if (diffMins <= 0) return { text: '🔔 Hora de responder!', late: true };
+    const targetTime = new Date(isoDate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return { text: `⏰ Em ${diffMins} min (às ${targetTime})`, late: false };
   }
 
   function formatUrl(url) {
     if (!url) return '';
-    return /^https?:\/\//i.test(url) ? url : 'https://' + url;
-  }
-
-  function editLink(id) {
-    document.getElementById('link-view-' + id).classList.add('hidden');
-    const inp = document.getElementById('l-' + id);
-    inp.classList.remove('hidden');
-    inp.focus();
+    return url.startsWith('http://') || url.startsWith('https://') ? url : 'https://' + url;
   }
 
   function render() {
@@ -362,24 +360,13 @@
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
             ${o.status === 'Pendente' ? `<span class="alarm-tag ${timeInfo.late ? 'late' : ''}">${timeInfo.text}</span>` : ''}
+            ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:4px 10px; font-size:12px;">💬 Abrir Conversa</a>` : ''}
           </div>
           <span class="badge ${o.status}">${o.status}</span>
         </div>
-
         <div class="link-row">
-          ${safeUrl ? `
-            <div id="link-view-${o.id}" style="display:flex; flex:1; gap:6px; min-width:0;">
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="link-box" title="Abrir conversa em nova aba">
-                🔗 ${o.link_conversa}
-              </a>
-              <button class="sec" style="padding:6px 10px;" onclick="editLink('${o.id}')" title="Editar link">✏️</button>
-            </div>
-            <input type="url" id="l-${o.id}" class="hidden" placeholder="🔗 Cole o link da conversa..." value="${o.link_conversa}">
-          ` : `
-            <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui e clique em Salvar Alterações..." value="">
-          `}
+          <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui..." value="${o.link_conversa || ''}">
         </div>
-
         <textarea id="n-${o.id}" rows="2" placeholder="Anotações...">${o.anotacoes || ''}</textarea>
         <div class="actions">
           <button id="bn-${o.id}" class="sec" onclick="saveDetails('${o.id}')">Salvar Alterações</button>
@@ -397,30 +384,38 @@
     }).join('') : '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
   }
 
-  // --- ALARME ---
-  function toggleBanner(show) {
-    document.getElementById('status-banner').classList.toggle('hidden', !show);
+  function enableAudio() {
+    if (!audioOn) {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      audioOn = true;
+      const b = document.getElementById('audio-btn');
+      b.innerText = '🔊 Som Ativo';
+      b.classList.add('on');
+      beep();
+    } else {
+      audioOn = false;
+      const b = document.getElementById('audio-btn');
+      b.innerText = '🔇 Som Desativado';
+      b.classList.remove('on');
+    }
   }
 
   function beep() {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25, 0.5].forEach(t => {
+    if (!audioOn || !ctx) return;
+    const t = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, i) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.value = 880;
+      o.frequency.setValueAtTime(freq, t + i * 0.18);
+      g.gain.setValueAtTime(0.3, t + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.18 + 0.25);
       o.connect(g); g.connect(ctx.destination);
-      o.start(ctx.currentTime + t);
-      o.stop(ctx.currentTime + t + 0.16);
+      o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.25);
     });
   }
-
-  function testAlarm() {
-    beep();
-    toggleBanner(true);
-    document.getElementById('status-banner').innerHTML = '🔔 <strong>Som ativado!</strong> Alertas ativos de Seg a Sex, das 09:00 às 18:00.';
-  }
-
-  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
+    const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
   w.onmessage = async () => {
     const d = new Date(), day = d.getDay(), h = d.getHours();
     const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
