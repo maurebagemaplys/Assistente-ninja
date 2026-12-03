@@ -403,7 +403,7 @@
   </style>
 </head>
 <body>
-  <div class="version-badge">beta 1.5.3 • 03/12/2026 15:15</div>
+  <div class="version-badge">beta 1.5.4 • 03/12/2026 15:25</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -1227,6 +1227,7 @@
     requestBrowserNotificationPermission();
     closeNewOrderModal();
     render();
+    syncRealTimeAlarms();
   }
 
   async function setCustomTimer(id, isPre = false) {
@@ -1247,6 +1248,7 @@
       const item = localPreSales.find(p => String(p.id) === String(id));
       if (item) { item.proximo_alarme = nextDate.toISOString(); item.status = 'Pendente'; savePreSales(); }
       render();
+      syncRealTimeAlarms();
     } else {
       await sb.from('pedidos').update({ proximo_alarme: nextDate.toISOString(), status: 'Pendente' }).eq('id', id);
       await load();
@@ -1656,10 +1658,45 @@
     closeFloatingAlarmPopup();
   }
 
+  let exactAlarmTimeout = null;
+
+  function scheduleExactNextAlarm() {
+    if (exactAlarmTimeout) {
+      clearTimeout(exactAlarmTimeout);
+      exactAlarmTimeout = null;
+    }
+    if (!user) return;
+    const nowMs = Date.now();
+    const all = [...orders, ...localPreSales];
+    let nearestMs = null;
+
+    all.forEach(o => {
+      if (o.user_id !== user.id || o.status !== 'Pendente' || !o.proximo_alarme) return;
+      const targetMs = new Date(o.proximo_alarme).getTime();
+      if (isNaN(targetMs)) return;
+      if (!triggeredAlarmIds.has(String(o.id)) && targetMs > nowMs) {
+        if (nearestMs === null || targetMs < nearestMs) nearestMs = targetMs;
+      }
+      const track = stoppedAlarmTracking[String(o.id)];
+      if (track && !track.reminded && track.baseAlarmIso === o.proximo_alarme) {
+        const refMs = Math.max(track.stoppedAt, targetMs);
+        const remindAtMs = refMs + FORGOT_REMINDER_MS;
+        if (remindAtMs > nowMs && (nearestMs === null || remindAtMs < nearestMs)) {
+          nearestMs = remindAtMs;
+        }
+      }
+    });
+
+    if (nearestMs !== null) {
+      const delay = Math.max(0, Math.min(nearestMs - nowMs, 2147483647));
+      exactAlarmTimeout = setTimeout(() => {
+        syncRealTimeAlarms();
+      }, delay);
+    }
+  }
+
   function syncRealTimeAlarms() {
     if (!user) return;
-    const d = new Date(), day = d.getDay(), h = d.getHours();
-    const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
     const nowMs = Date.now();
     updateAlarmBadgesInDom();
 
@@ -1690,14 +1727,14 @@
       const blink = Math.floor(nowMs / 1000) % 2 === 0;
       document.title = blink ? `🔔 (${due.length}) ATENDER CLIENTE!` : `⚠️ Setup Ninja — ${due.length} pendente(s)`;
 
-      if (isWorkingHours && forgotDue.length > 0) {
+      if (forgotDue.length > 0) {
         forgotDue.forEach(o => {
           triggeredAlarmIds.add(String(o.id));
           if (stoppedAlarmTracking[String(o.id)]) stoppedAlarmTracking[String(o.id)].reminded = true;
         });
         const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
         startAlarmRinging(names, forgotDue, due);
-      } else if (isWorkingHours && hasNew) {
+      } else if (hasNew) {
         due.forEach(o => triggeredAlarmIds.add(String(o.id)));
         const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
         startAlarmRinging(names, [], due);
@@ -1705,10 +1742,14 @@
     } else if (!isAlarmRinging) {
       document.title = 'Setup Ninja — Pedidos';
     }
+
+    scheduleExactNextAlarm();
   }
 
-  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 1000)`], { type: 'application/javascript' })));
+  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 500)`], { type: 'application/javascript' })));
   w.onmessage = () => { syncRealTimeAlarms(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRealTimeAlarms(); });
+  window.addEventListener('focus', () => { syncRealTimeAlarms(); });
 
   const CUSTOM_QR_KEY = 'ninja_custom_quick_replies_v1';
   let customQuickReplies = JSON.parse(localStorage.getItem(CUSTOM_QR_KEY) || '[]');
