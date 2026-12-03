@@ -11,34 +11,34 @@
   </script>
   <style>
     :root {
-      --card-bg: rgba(255, 255, 255, 0.90);
-      --overlay: rgba(244, 244, 245, 0.72);
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --overlay: rgba(244, 244, 245, 0.78);
       --text: #18181b;
       --muted: #52525b;
       --border: rgba(249, 115, 22, 0.35);
-      --input-bg: rgba(255, 255, 255, 0.96);
+      --input-bg: #ffffff;
       --sec-bg: #e4e4e7;
       --sec-text: #18181b;
-      --info-bg: rgba(255, 247, 237, 0.92);
-      --overdue-bg: rgba(254, 242, 242, 0.94);
+      --info-bg: rgba(255, 247, 237, 0.96);
+      --overdue-bg: rgba(254, 242, 242, 0.97);
       --logo-filter: invert(1);
     }
 
     body.dark {
-      --card-bg: rgba(14, 14, 17, 0.88);
-      --overlay: rgba(6, 6, 8, 0.62);
+      --card-bg: rgba(16, 16, 20, 0.95);
+      --overlay: rgba(6, 6, 8, 0.68);
       --text: #f4f4f5;
       --muted: #a1a1aa;
       --border: rgba(249, 115, 22, 0.38);
-      --input-bg: rgba(24, 24, 28, 0.95);
+      --input-bg: #18181c;
       --sec-bg: #27272a;
       --sec-text: #f4f4f5;
-      --info-bg: rgba(36, 20, 10, 0.88);
-      --overdue-bg: rgba(127, 29, 29, 0.88);
+      --info-bg: rgba(36, 20, 10, 0.95);
+      --overdue-bg: rgba(127, 29, 29, 0.94);
       --logo-filter: none;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: background-color 0.25s, color 0.25s, border-color 0.25s; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     
     body {
       margin: 0;
@@ -53,7 +53,6 @@
     }
 
     body.dark input[type="datetime-local"] { color-scheme: dark; }
-
     .container { max-width: 960px; margin: 0 auto; }
 
     .top-brand {
@@ -70,13 +69,11 @@
 
     .box, .item {
       background: var(--card-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       padding: 20px;
       border-radius: 14px;
       margin-bottom: 16px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
     .auth-box { max-width: 400px; margin: 30px auto; border-top: 3px solid #f97316; }
@@ -86,65 +83,53 @@
       border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
       background: var(--input-bg); color: var(--text);
     }
-    input:focus, textarea:focus, select:focus {
-      outline: none;
-      border-color: #f97316;
-      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
-    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #f97316; }
 
     button, .btn-link {
       background: linear-gradient(135deg, #f97316, #ea580c);
       color: #fff; border: none; padding: 10px 14px;
       border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
       text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
-      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.25);
     }
-    button:hover, .btn-link:hover { background: linear-gradient(135deg, #fb923c, #f97316); }
-    button.sec { background: var(--sec-bg); color: var(--sec-text); border: 1px solid rgba(255,255,255,0.08); box-shadow: none; }
-    button.sec:hover { border-color: #f97316; opacity: 0.95; }
-    button.del { background: #dc2626; color: #fff; box-shadow: none; }
+    button:hover, .btn-link:hover { background: #ea580c; }
+    button.sec { background: var(--sec-bg); color: var(--sec-text); border: 1px solid rgba(128,128,128,0.2); }
+    button.sec:hover { border-color: #f97316; }
+    button.del { background: #dc2626; color: #fff; }
     button.del:hover { background: #b91c1c; }
-    button.fin { background: #059669; color: #fff; box-shadow: none; }
+    button.fin { background: #059669; color: #fff; }
     button.fin:hover { background: #047857; }
-    button.on { background: #10b981; color: #fff; box-shadow: none; }
+    button.on { background: #10b981; color: #fff; }
 
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 3px solid #f97316; }
     
     .admin-bar {
-      background: rgba(249, 115, 22, 0.12);
+      background: rgba(249, 115, 22, 0.14);
       border: 1px solid rgba(249, 115, 22, 0.55);
-      padding: 12px 16px;
-      border-radius: 12px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
     .admin-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .admin-bar select { width: auto; min-width: 240px; margin: 0; }
-    .owner-tag { font-size: 11px; background: rgba(249, 115, 22, 0.22); color: #fdba74; padding: 3px 8px; border-radius: 6px; font-weight: 600; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .owner-tag { font-size: 11px; background: rgba(249, 115, 22, 0.22); color: #fdba74; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
     body:not(.dark) .owner-tag { color: #c2410c; }
 
     .info {
-      background: var(--info-bg); backdrop-filter: blur(8px);
-      padding: 12px 14px; border-radius: 10px; font-size: 13px;
+      background: var(--info-bg); padding: 12px 14px; border-radius: 10px; font-size: 13px;
       border-left: 4px solid #f97316; margin-bottom: 16px;
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
     .info.minimized { padding: 8px 14px; }
-    .min-btn { background: rgba(249, 115, 22, 0.22); color: var(--text); padding: 4px 10px; font-size: 12px; flex-shrink: 0; box-shadow: none; }
+    .min-btn { background: rgba(249, 115, 22, 0.22); color: var(--text); padding: 4px 10px; font-size: 12px; flex-shrink: 0; }
 
     .form-grid { display: grid; grid-template-columns: 1fr 2fr 1.6fr; gap: 10px; }
     .alarm-input-group { display: flex; gap: 6px; align-items: center; }
     .alarm-input-group select { width: auto; min-width: 115px; margin-bottom: 10px; padding: 10px 8px; }
     @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
 
-    .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f97316; cursor: pointer; position: relative; }
-    .item:hover { border-color: #fb923c; transform: translateY(-1px); }
+    .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f97316; cursor: pointer; }
+    .item:hover { border-color: #fb923c; }
     .item.done { border-left-color: #10b981; }
-    .item.closed { border-left-color: #6b7280; opacity: 0.72; }
+    .item.closed { border-left-color: #6b7280; opacity: 0.75; }
     .item.overdue { border-left-color: #ef4444; background: var(--overdue-bg); }
     .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
@@ -155,82 +140,36 @@
     .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
     
     .note-preview {
-      font-size: 13.5px;
-      color: var(--muted);
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      white-space: pre-wrap;
-      max-height: 76px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 13.5px; color: var(--muted); background: var(--input-bg);
+      border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px;
+      margin-bottom: 10px; white-space: pre-wrap; max-height: 76px; overflow: hidden;
     }
 
-    .link-box {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--input-bg); border: 1px solid var(--border);
-      padding: 5px 10px; border-radius: 8px; font-size: 12px;
-      color: #fb923c; text-decoration: none; font-weight: 500;
-      max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-      margin-bottom: 8px;
-    }
-    body:not(.dark) .link-box { color: #ea580c; }
-    .link-box:hover { border-color: #f97316; text-decoration: underline; }
-    
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
     .mini-timer { display: flex; align-items: center; gap: 5px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); flex-wrap: wrap; }
     .mini-timer select { width: auto; margin: 0; padding: 5px 6px; font-size: 12px; }
     .mini-timer input[type="number"] { width: 62px; margin: 0; padding: 6px; text-align: center; }
     .mini-timer input[type="datetime-local"] { width: auto; margin: 0; padding: 5px 6px; font-size: 12px; }
 
-    .toolbar-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .toolbar-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
     .toolbar-row input { flex: 1; min-width: 200px; margin: 0; }
     .toolbar-row select { width: 200px; margin: 0; }
 
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 9999;
-      background: rgba(0, 0, 0, 0.76);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px;
-      animation: fadeIn 0.18s ease-out;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-card {
-      background: var(--card-bg);
-      border: 1px solid #f97316;
-      border-top: 4px solid #f97316;
-      border-radius: 16px;
-      padding: 24px;
-      max-width: 440px; width: 100%;
-      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8), 0 0 24px rgba(249, 115, 22, 0.25);
-      color: var(--text);
+      background: var(--card-bg); border: 1px solid #f97316; border-top: 4px solid #f97316;
+      border-radius: 16px; padding: 24px; max-width: 440px; width: 100%;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75); color: var(--text);
     }
     .modal-card.large { max-width: 680px; }
-    .modal-card.alarm-ringing {
-      max-width: 480px;
-      border-color: #ef4444;
-      border-top-width: 6px;
-      text-align: center;
-      animation: pulseAlarm 0.85s infinite alternate;
-    }
+    .modal-card.alarm-ringing { max-width: 480px; border-color: #ef4444; border-top-width: 6px; text-align: center; }
     .modal-title { font-size: 18px; font-weight: 700; margin: 0 0 10px 0; display: flex; align-items: center; gap: 8px; }
     .modal-desc { font-size: 14px; color: var(--muted); margin: 0 0 16px 0; line-height: 1.45; white-space: pre-line; }
     .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    
-    @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
-    @keyframes pulseAlarm {
-      from { box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); transform: scale(0.99); }
-      to { box-shadow: 0 0 42px rgba(239, 68, 68, 0.9); transform: scale(1.01); }
-    }
 
     .hidden { display: none !important; }
   </style>
@@ -238,15 +177,10 @@
 <body>
 <div class="container">
   <div class="top-brand">
-    <div class="brand-center">
-      <img src="logo.png" alt="Setup Ninja">
-    </div>
-    <div class="brand-right">
-      <button id="theme-btn" class="sec" onclick="toggleTheme()">☀️ Modo Claro</button>
-    </div>
+    <div class="brand-center"><img src="logo.png" alt="Setup Ninja"></div>
+    <div class="brand-right"><button id="theme-btn" class="sec" onclick="toggleTheme()">☀️ Modo Claro</button></div>
   </div>
 
-  <!-- TELA DE LOGIN -->
   <div id="auth-screen" class="box auth-box">
     <h2 style="text-align:center; margin-top:0;">Assistente de Pedidos</h2>
     <input type="text" id="nickname" placeholder="Seu apelido (usado ao criar conta)">
@@ -257,7 +191,6 @@
     <p id="msg" style="text-align:center; font-size:13px; margin-top:10px; color:#ef4444;"></p>
   </div>
 
-  <!-- TELA PRINCIPAL -->
   <div id="app-screen" class="hidden">
     <div class="box header">
       <div>
@@ -291,7 +224,6 @@
       <button id="min-banner-btn" class="min-btn" onclick="toggleBanner()" title="Minimizar/Expandir aviso">− Minimizar</button>
     </div>
 
-    <!-- BARRA DE AÇÃO: BOTÃO NOVO PEDIDO + BUSCA + FILTRO -->
     <div class="toolbar-row">
       <button onclick="openNewOrderModal()" style="padding: 11px 16px; font-size: 14px;">+ Novo Pedido</button>
       <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()">
@@ -308,7 +240,6 @@
   </div>
 </div>
 
-<!-- MODAL GENÉRICO (ALERT / CONFIRM / PROMPT) -->
 <div id="custom-modal" class="modal-backdrop hidden">
   <div class="modal-card">
     <h3 id="modal-title" class="modal-title"></h3>
@@ -318,7 +249,6 @@
   </div>
 </div>
 
-<!-- MODAL 1: NOVO PEDIDO -->
 <div id="new-order-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNewOrderModal()">
   <div class="modal-card large">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -347,7 +277,6 @@
   </div>
 </div>
 
-<!-- MODAL 2: VISUALIZAR / EDITAR PEDIDO EM TELA GRANDE -->
 <div id="edit-order-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeEditOrderModal()">
   <div class="modal-card large">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -355,16 +284,13 @@
       <button class="sec" style="padding:5px 10px;" onclick="closeEditOrderModal()">✕</button>
     </div>
     <p id="edit-modal-meta" style="font-size:13px; color:var(--muted); margin:0 0 14px 0;"></p>
-    
     <label style="font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;">🔗 Link da Conversa:</label>
     <div style="display:flex; gap:8px; margin-bottom:12px;">
       <input type="url" id="edit-link" placeholder="Cole o link da conversa aqui..." style="margin:0;">
       <a id="edit-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-link hidden" style="white-space:nowrap;">Abrir Chat</a>
     </div>
-
     <label style="font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;">📝 Descrição / Anotações do Atendimento:</label>
     <textarea id="edit-note" rows="10" style="font-size:15px; line-height:1.5; min-height:220px;" placeholder="Escreva todas as observações e detalhes do pedido aqui..."></textarea>
-    
     <div class="modal-btns">
       <button class="sec" onclick="closeEditOrderModal()">Fechar</button>
       <button id="edit-save-btn" onclick="saveModalDetails()">Salvar Alterações</button>
@@ -372,7 +298,6 @@
   </div>
 </div>
 
-<!-- MODAL 3: ESCOLHER SOM DE NOTIFICAÇÃO -->
 <div id="sound-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSoundModal()">
   <div class="modal-card">
     <h3 class="modal-title">🎵 Som de Notificação</h3>
@@ -391,7 +316,6 @@
   </div>
 </div>
 
-<!-- MODAL 4: POP-UP DE ALARME TOCANDO CONTINUAMENTE -->
 <div id="alarm-ring-modal" class="modal-backdrop hidden">
   <div class="modal-card alarm-ringing">
     <div style="font-size:40px; margin-bottom:8px;">🚨🔔🚨</div>
@@ -415,6 +339,21 @@
   let alarmLoopInterval = null;
   let activeCustomAudioObj = null;
   let isAlarmRinging = false;
+  let triggeredAlarmIds = new Set();
+
+  function buildCustomAudioPlayer() {
+    if (!customAudioDataUrl) {
+      activeCustomAudioObj = null;
+      return;
+    }
+    try {
+      activeCustomAudioObj = new Audio(customAudioDataUrl);
+      activeCustomAudioObj.preload = 'auto';
+    } catch (e) {
+      activeCustomAudioObj = null;
+    }
+  }
+  buildCustomAudioPlayer();
 
   function ninjaPopup({ title, desc, type = 'alert', defaultValue = '', confirmText = 'Confirmar', danger = false }) {
     return new Promise((resolve) => {
@@ -435,10 +374,7 @@
         inputEl.classList.add('hidden');
       }
 
-      const close = (val) => {
-        backdrop.classList.add('hidden');
-        resolve(val);
-      };
+      const close = (val) => { backdrop.classList.add('hidden'); resolve(val); };
 
       if (type !== 'alert') {
         const cancelBtn = document.createElement('button');
@@ -466,9 +402,7 @@
     document.getElementById('new-order-modal').classList.remove('hidden');
     setTimeout(() => document.getElementById('new-num').focus(), 50);
   }
-  function closeNewOrderModal() {
-    document.getElementById('new-order-modal').classList.add('hidden');
-  }
+  function closeNewOrderModal() { document.getElementById('new-order-modal').classList.add('hidden'); }
 
   function openEditOrderModal(id) {
     const o = orders.find(item => String(item.id) === String(id));
@@ -502,7 +436,6 @@
 
     document.getElementById('edit-order-modal').classList.remove('hidden');
   }
-
   function closeEditOrderModal() {
     document.getElementById('edit-order-modal').classList.add('hidden');
     currentEditingId = null;
@@ -513,15 +446,10 @@
     const noteVal = document.getElementById('edit-note').value;
     const linkVal = document.getElementById('edit-link').value.trim();
     const btn = document.getElementById('edit-save-btn');
-    
     btn.innerText = 'Salvando...';
     await sb.from('pedidos').update({ anotacoes: noteVal, link_conversa: linkVal }).eq('id', currentEditingId);
     btn.innerText = '✅ Salvo!';
-    setTimeout(() => {
-      btn.innerText = 'Salvar Alterações';
-      closeEditOrderModal();
-      load();
-    }, 650);
+    setTimeout(() => { btn.innerText = 'Salvar Alterações'; closeEditOrderModal(); load(); }, 500);
   }
 
   function openSoundModal() {
@@ -529,9 +457,8 @@
     document.getElementById('sound-file-input').value = '';
     document.getElementById('sound-modal').classList.remove('hidden');
   }
-  function closeSoundModal() {
-    document.getElementById('sound-modal').classList.add('hidden');
-  }
+  function closeSoundModal() { document.getElementById('sound-modal').classList.add('hidden'); }
+
   function handleSoundFileSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -545,33 +472,32 @@
       try {
         localStorage.setItem('ninja_custom_sound', customAudioDataUrl);
         localStorage.setItem('ninja_custom_sound_name', customAudioName);
+        buildCustomAudioPlayer();
         document.getElementById('current-sound-name').innerText = customAudioName;
       } catch (err) {
-        ninjaPopup({ title: '⚠️ Limite de Armazenamento', desc: 'O áudio é muito pesado para o cache local. Tente um arquivo MP3 mais curto.' });
+        ninjaPopup({ title: '⚠️ Limite de Armazenamento', desc: 'Áudio muito pesado para o cache local. Tente um arquivo MP3 menor.' });
       }
     };
     reader.readAsDataURL(file);
   }
+
   function resetDefaultSound() {
     customAudioDataUrl = null;
     customAudioName = 'Toque Padrão (Setup Ninja)';
+    activeCustomAudioObj = null;
     localStorage.removeItem('ninja_custom_sound');
     localStorage.removeItem('ninja_custom_sound_name');
     document.getElementById('current-sound-name').innerText = customAudioName;
   }
+
   function testCurrentSound() {
     if (!audioOn) enableAudio(false);
     playSingleAlertSound();
   }
 
-  function isAdmin() {
-    return user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  }
-
+  function isAdmin() { return user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase(); }
   function getDisplayName(userId, fallbackEmail) {
-    if (userId && profiles[userId] && profiles[userId].apelido) {
-      return profiles[userId].apelido;
-    }
+    if (userId && profiles[userId] && profiles[userId].apelido) return profiles[userId].apelido;
     return fallbackEmail ? fallbackEmail.split('@')[0] : 'Atendente';
   }
 
@@ -579,8 +505,7 @@
     const box = document.getElementById('status-box');
     const txt = document.getElementById('status-banner');
     const btn = document.getElementById('min-banner-btn');
-    if (forceExpand) bannerMinimized = false;
-    else bannerMinimized = !bannerMinimized;
+    bannerMinimized = forceExpand ? false : !bannerMinimized;
 
     if (bannerMinimized) {
       box.classList.add('minimized');
@@ -595,13 +520,8 @@
 
   function applyTheme(theme) {
     const btn = document.getElementById('theme-btn');
-    if (theme === 'dark') {
-      document.body.classList.add('dark');
-      btn.innerText = '☀️ Modo Claro';
-    } else {
-      document.body.classList.remove('dark');
-      btn.innerText = '🌙 Modo Escuro';
-    }
+    if (theme === 'dark') { document.body.classList.add('dark'); btn.innerText = '☀️ Modo Claro'; }
+    else { document.body.classList.remove('dark'); btn.innerText = '🌙 Modo Escuro'; }
   }
   function toggleTheme() {
     const isDark = document.body.classList.toggle('dark');
@@ -627,11 +547,8 @@
   async function ensureProfile(u, customNick = '') {
     const nick = (customNick || u.user_metadata?.apelido || u.email.split('@')[0]).trim();
     const { data } = await sb.from('perfis').select('*').eq('user_id', u.id).maybeSingle();
-    if (!data) {
-      await sb.from('perfis').insert([{ user_id: u.id, email: u.email, apelido: nick }]);
-    } else if (customNick) {
-      await sb.from('perfis').update({ apelido: nick }).eq('user_id', u.id);
-    }
+    if (!data) await sb.from('perfis').insert([{ user_id: u.id, email: u.email, apelido: nick }]);
+    else if (customNick) await sb.from('perfis').update({ apelido: nick }).eq('user_id', u.id);
   }
 
   async function handleLogin() {
@@ -655,19 +572,10 @@
     if (!nick) return msg('Digite um apelido para a sua conta.');
     if (!email || password.length < 6) return msg('Use e-mail válido e senha com 6+ dígitos.');
 
-    const { data, error } = await sb.auth.signUp({
-      email,
-      password,
-      options: { data: { apelido: nick } }
-    });
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { apelido: nick } } });
     if (error) return msg('Erro: ' + error.message);
-    if (data.session) {
-      user = data.user;
-      await ensureProfile(user, nick);
-      openApp();
-    } else {
-      msg('Conta criada! Agora clique em Entrar.', true);
-    }
+    if (data.session) { user = data.user; await ensureProfile(user, nick); openApp(); }
+    else msg('Conta criada! Agora clique em Entrar.', true);
   }
 
   async function handleLogout() { await sb.auth.signOut(); location.reload(); }
@@ -675,9 +583,7 @@
   async function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
-    if (isAdmin()) {
-      document.getElementById('admin-panel').classList.remove('hidden');
-    }
+    if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
     await load();
   }
 
@@ -691,21 +597,16 @@
     if (!isAdmin()) return;
     const sel = document.getElementById('admin-user-filter');
     const current = sel.value;
-
     const userMap = {};
-    Object.values(profiles).forEach(p => {
-      userMap[p.user_id] = { id: p.user_id, email: p.email, apelido: p.apelido };
-    });
+    Object.values(profiles).forEach(p => { userMap[p.user_id] = { id: p.user_id, email: p.email, apelido: p.apelido }; });
     orders.forEach(o => {
       if (o.user_id && !userMap[o.user_id]) {
         userMap[o.user_id] = { id: o.user_id, email: o.criado_por || '', apelido: getDisplayName(o.user_id, o.criado_por) };
       }
     });
-
     const listUsers = Object.values(userMap);
     sel.innerHTML = `<option value="ALL">👥 Todos os Atendentes (${orders.length})</option>` +
       listUsers.map(u => `<option value="${u.id}">👤 ${u.apelido} (${u.email})</option>`).join('');
-
     if ([...sel.options].some(opt => opt.value === current)) sel.value = current;
     onAdminSelectChange(false);
   }
@@ -722,20 +623,17 @@
     const targetId = document.getElementById('admin-user-filter').value;
     if (!targetId || targetId === 'ALL') return;
     const prof = profiles[targetId];
-    const currentNick = prof ? prof.apelido : '';
     const novoApelido = await ninjaPopup({
       title: '✏️ Alterar Apelido',
       desc: 'Digite o novo apelido que aparecerá para esta conta e no Painel Mestre:',
       type: 'prompt',
-      defaultValue: currentNick,
+      defaultValue: prof ? prof.apelido : '',
       confirmText: 'Salvar Apelido'
     });
     if (!novoApelido || !novoApelido.trim()) return;
-
     const cleanNick = novoApelido.trim();
-    if (prof) {
-      await sb.from('perfis').update({ apelido: cleanNick }).eq('user_id', targetId);
-    } else {
+    if (prof) await sb.from('perfis').update({ apelido: cleanNick }).eq('user_id', targetId);
+    else {
       const sampleOrder = orders.find(o => o.user_id === targetId);
       await sb.from('perfis').insert([{ user_id: targetId, email: sampleOrder?.criado_por || '', apelido: cleanNick }]);
     }
@@ -783,18 +681,19 @@
       sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true }),
       sb.from('perfis').select('*')
     ]);
-
     if (profilesRes.data) {
       profiles = {};
       profilesRes.data.forEach(p => { profiles[p.user_id] = p; });
     }
     if (ordersRes.data) {
       orders = ordersRes.data;
+      const activeIds = new Set(orders.map(o => String(o.id)));
+      triggeredAlarmIds.forEach(id => { if (!activeIds.has(id)) triggeredAlarmIds.delete(id); });
     }
-
     updateHeaderInfo();
     updateAdminUsersList();
     render();
+    syncRealTimeAlarms();
   }
 
   async function addOrder() {
@@ -818,8 +717,7 @@
       }
     } else {
       const val = parseInt(document.getElementById('new-mins').value) || 15;
-      const mult = mode === 'hour' ? 60 : 1;
-      nextAlarmDate = new Date(Date.now() + val * mult * 60000);
+      nextAlarmDate = new Date(Date.now() + val * (mode === 'hour' ? 60 : 1) * 60000);
     }
 
     await sb.from('pedidos').insert([{
@@ -853,10 +751,10 @@
       if (!val || val < 1) {
         return ninjaPopup({ title: '⏰ Tempo Inválido', desc: `Digite a quantidade de ${mode === 'hour' ? 'horas' : 'minutos'} para o novo alarme.` });
       }
-      const mult = mode === 'hour' ? 60 : 1;
-      nextAlarmDate = new Date(Date.now() + val * mult * 60000);
+      nextAlarmDate = new Date(Date.now() + val * (mode === 'hour' ? 60 : 1) * 60000);
     }
 
+    triggeredAlarmIds.delete(String(id));
     await sb.from('pedidos').update({ proximo_alarme: nextAlarmDate.toISOString(), status: 'Pendente' }).eq('id', id);
     load();
   }
@@ -865,8 +763,10 @@
     const newSt = st === 'Pendente' ? 'Atendido' : 'Pendente';
     const updateData = { status: newSt };
     if (newSt === 'Pendente') {
+      triggeredAlarmIds.delete(String(id));
       updateData.proximo_alarme = new Date(Date.now() + 15 * 60000).toISOString();
     } else {
+      triggeredAlarmIds.delete(String(id));
       updateData.proximo_alarme = null;
     }
     await sb.from('pedidos').update(updateData).eq('id', id);
@@ -881,6 +781,7 @@
       confirmText: 'Sim, Finalizar Chat'
     });
     if (!ok) return;
+    triggeredAlarmIds.delete(String(id));
     await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
     load();
   }
@@ -894,6 +795,7 @@
       danger: true
     });
     if (ok) {
+      triggeredAlarmIds.delete(String(id));
       await sb.from('pedidos').delete().eq('id', id);
       load();
     }
@@ -904,13 +806,11 @@
     const target = new Date(isoDate);
     const now = new Date();
     const diffMs = target.getTime() - now.getTime();
+    if (diffMs <= 0) return { text: '🔔 Hora de responder!', late: true };
+
     const diffMins = Math.ceil(diffMs / 60000);
-    if (diffMins <= 0) return { text: '🔔 Hora de responder!', late: true };
-
     const timeStr = target.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const isSameDay = target.toDateString() === now.toDateString();
-
-    if (!isSameDay) {
+    if (target.toDateString() !== now.toDateString()) {
       const dateStr = target.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       return { text: `📅 Dia ${dateStr} às ${timeStr}`, late: false };
     }
@@ -924,6 +824,24 @@
   function formatUrl(url) {
     if (!url) return '';
     return url.startsWith('http://') || url.startsWith('https://') ? url : 'https://' + url;
+  }
+
+  function updateAlarmBadgesInDom() {
+    const nowMs = Date.now();
+    orders.forEach(o => {
+      if (o.status !== 'Pendente' || !o.proximo_alarme) return;
+      const tagEl = document.getElementById('alarm-tag-' + o.id);
+      const cardEl = document.getElementById('card-' + o.id);
+      const info = formatTimeLeft(o.proximo_alarme);
+      if (tagEl) {
+        tagEl.innerText = info.text;
+        if (info.late) tagEl.classList.add('late');
+        else tagEl.classList.remove('late');
+      }
+      if (cardEl && new Date(o.proximo_alarme).getTime() <= nowMs) {
+        cardEl.classList.add('overdue');
+      }
+    });
   }
 
   function render() {
@@ -949,12 +867,12 @@
       const noteText = o.anotacoes && o.anotacoes.trim() ? o.anotacoes : 'Clique no card para visualizar ou adicionar uma descrição...';
 
       return `
-      <div class="item ${cardClass}" onclick="openEditOrderModal('${o.id}')" title="Clique para abrir e editar a descrição em tela grande">
+      <div id="card-${o.id}" class="item ${cardClass}" onclick="openEditOrderModal('${o.id}')" title="Clique para abrir e editar a descrição em tela grande">
         <div class="top">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
             ${isAdmin() ? `<span class="owner-tag">👤 ${ownerNick}</span>` : ''}
-            ${o.status === 'Pendente' ? `<span class="alarm-tag ${timeInfo.late ? 'late' : ''}">${timeInfo.text}</span>` : ''}
+            ${o.status === 'Pendente' ? `<span id="alarm-tag-${o.id}" class="alarm-tag ${timeInfo.late ? 'late' : ''}">${timeInfo.text}</span>` : ''}
             ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:4px 10px; font-size:12px;" onclick="event.stopPropagation()">💬 Abrir Conversa</a>` : ''}
           </div>
           <span class="badge ${o.status}">${o.status}</span>
@@ -1023,13 +941,9 @@
   }
 
   function playSingleAlertSound() {
-    if (customAudioDataUrl) {
+    if (activeCustomAudioObj) {
       try {
-        if (activeCustomAudioObj) {
-          activeCustomAudioObj.pause();
-          activeCustomAudioObj.currentTime = 0;
-        }
-        activeCustomAudioObj = new Audio(customAudioDataUrl);
+        activeCustomAudioObj.currentTime = 0;
         activeCustomAudioObj.play().catch(() => playDefaultBeep());
       } catch (e) {
         playDefaultBeep();
@@ -1040,8 +954,7 @@
   }
 
   function startAlarmRinging(clientNames) {
-    const label = document.getElementById('alarm-ring-text');
-    label.innerText = `LEMBRETE PEDIDO (${clientNames}) RESPONDE AI O CARA PÔ`;
+    document.getElementById('alarm-ring-text').innerText = `LEMBRETE PEDIDO (${clientNames}) RESPONDE AI O CARA PÔ`;
     document.getElementById('alarm-ring-modal').classList.remove('hidden');
 
     if (isAlarmRinging) return;
@@ -1049,55 +962,50 @@
 
     if (audioOn) playSingleAlertSound();
     alarmLoopInterval = setInterval(() => {
-      if (audioOn && isAlarmRinging) {
-        playSingleAlertSound();
-      }
-    }, 1800);
+      if (audioOn && isAlarmRinging) playSingleAlertSound();
+    }, 2500);
   }
 
   function stopAlarmRinging() {
     isAlarmRinging = false;
-    if (alarmLoopInterval) {
-      clearInterval(alarmLoopInterval);
-      alarmLoopInterval = null;
-    }
-    if (activeCustomAudioObj) {
-      activeCustomAudioObj.pause();
-      activeCustomAudioObj.currentTime = 0;
-    }
+    if (alarmLoopInterval) { clearInterval(alarmLoopInterval); alarmLoopInterval = null; }
+    if (activeCustomAudioObj) { activeCustomAudioObj.pause(); activeCustomAudioObj.currentTime = 0; }
     document.getElementById('alarm-ring-modal').classList.add('hidden');
   }
 
-  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
-  w.onmessage = async () => {
+  async function syncRealTimeAlarms() {
+    if (!user) return;
     const d = new Date(), day = d.getDay(), h = d.getHours();
     const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
     const nowMs = Date.now();
 
-    const dueOrders = orders.filter(o => user && o.user_id === user.id && o.status === 'Pendente' && o.proximo_alarme && new Date(o.proximo_alarme).getTime() <= nowMs);
+    updateAlarmBadgesInDom();
+
+    const dueOrders = orders.filter(o =>
+      o.user_id === user.id &&
+      o.status === 'Pendente' &&
+      o.proximo_alarme &&
+      new Date(o.proximo_alarme).getTime() <= nowMs
+    );
 
     if (dueOrders.length > 0) {
       document.title = `⚠️ (${dueOrders.length}) RESPONDER CLIENTE!`;
-      if (isWorkingHours) {
-        toggleBanner(true);
-        const names = dueOrders.map(o => o.nome_cliente).join(', ');
-        document.getElementById('status-banner').innerHTML = `🔔 <strong>HORA DE RESPONDER:</strong> ${names}! (Próximo toque em 10 min se continuar pendente)`;
-        
-        startAlarmRinging(names);
+      const names = dueOrders.map(o => o.nome_cliente).join(', ');
+      const hasNewDue = dueOrders.some(o => !triggeredAlarmIds.has(String(o.id)));
 
-        for (const item of dueOrders) {
-          const snooze = new Date(nowMs + 10 * 60000).toISOString();
-          await sb.from('pedidos').update({ proximo_alarme: snooze }).eq('id', item.id);
-        }
-        load();
+      if (isWorkingHours && hasNewDue) {
+        dueOrders.forEach(o => triggeredAlarmIds.add(String(o.id)));
+        toggleBanner(true);
+        document.getElementById('status-banner').innerHTML = `🔔 <strong>HORA DE RESPONDER:</strong> ${names}!`;
+        startAlarmRinging(names);
       }
-    } else {
-      if (!isAlarmRinging) {
-        document.title = 'Setup Ninja — Assistente de Pedidos';
-      }
-      render();
+    } else if (!isAlarmRinging) {
+      document.title = 'Setup Ninja — Assistente de Pedidos';
     }
-  };
+  }
+
+  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 1000)`], { type: 'application/javascript' })));
+  w.onmessage = () => { syncRealTimeAlarms(); };
 
   start();
 </script>
