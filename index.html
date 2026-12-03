@@ -97,6 +97,22 @@
 
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     
+    .admin-bar {
+      background: rgba(124, 58, 237, 0.18);
+      border: 1px solid rgba(139, 92, 246, 0.5);
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .admin-bar select { width: auto; min-width: 240px; margin: 0; }
+    .owner-tag { font-size: 11px; background: rgba(139, 92, 246, 0.25); color: #c4b5fd; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+    body:not(.dark) .owner-tag { color: #5b21b6; }
+
     .info {
       background: var(--info-bg); backdrop-filter: blur(8px);
       padding: 12px 14px; border-radius: 10px; font-size: 13px;
@@ -163,6 +179,17 @@
       </div>
     </div>
 
+    <!-- ABA EXCLUSIVA DA CONTA MESTRE -->
+    <div id="admin-panel" class="admin-bar hidden">
+      <div>
+        <strong>👑 Painel Mestre (Monitoramento)</strong><br>
+        <small style="color:var(--muted);">Selecione um atendente para visualizar a aba dele</small>
+      </div>
+      <select id="admin-user-filter" onchange="render()">
+        <option value="ALL">👥 Todos os Atendentes</option>
+      </select>
+    </div>
+
     <div class="info" id="status-box">
       <div id="status-banner">
         ⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). Deixe esta aba aberta e clique em "Som Desativado" para ativar.
@@ -197,7 +224,12 @@
 <script>
   const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
+  const ADMIN_EMAIL = 'diariogng1@gmail.com';
   let sb = null, user = null, orders = [], audioOn = false, ctx = null, bannerMinimized = false;
+
+  function isAdmin() {
+    return user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  }
 
   function toggleBanner(forceExpand = false) {
     const box = document.getElementById('status-box');
@@ -275,13 +307,30 @@
   function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
-    document.getElementById('user-email').innerText = user.email;
+    document.getElementById('user-email').innerText = user.email + (isAdmin() ? ' (Conta Mestre)' : '');
+    if (isAdmin()) {
+      document.getElementById('admin-panel').classList.remove('hidden');
+    }
     load();
+  }
+
+  function updateAdminUsersList() {
+    if (!isAdmin()) return;
+    const sel = document.getElementById('admin-user-filter');
+    const current = sel.value;
+    const emails = [...new Set(orders.map(o => o.criado_por).filter(Boolean))];
+    sel.innerHTML = `<option value="ALL">👥 Todos os Atendentes (${orders.length})</option>` +
+      emails.map(em => `<option value="${em}">👤 ${em}</option>`).join('');
+    if ([...sel.options].some(opt => opt.value === current)) sel.value = current;
   }
 
   async function load() {
     const { data } = await sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true });
-    if (data) { orders = data; render(); }
+    if (data) {
+      orders = data;
+      updateAdminUsersList();
+      render();
+    }
   }
 
   async function addOrder() {
@@ -294,7 +343,7 @@
 
     const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
     await sb.from('pedidos').insert([{
-      user_id: user.id, numero_pedido: num, nome_cliente: cli,
+      user_id: user.id, criado_por: user.email, numero_pedido: num, nome_cliente: cli,
       link_conversa: link, anotacoes: note, status: 'Pendente', proximo_alarme: nextAlarm
     }]);
 
@@ -360,19 +409,24 @@
   function render() {
     const q = document.getElementById('search').value.toLowerCase();
     const f = document.getElementById('filter').value;
+    const ownerFilter = isAdmin() ? document.getElementById('admin-user-filter').value : 'ALL';
+
     const list = orders.filter(o =>
       (o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q)) &&
-      (f === 'Todos' || o.status === f)
+      (f === 'Todos' || o.status === f) &&
+      (ownerFilter === 'ALL' || o.criado_por === ownerFilter)
     );
 
     document.getElementById('list').innerHTML = list.length ? list.map(o => {
       const timeInfo = o.status === 'Pendente' ? formatTimeLeft(o.proximo_alarme) : { text: 'Concluído', late: false };
       const safeUrl = formatUrl(o.link_conversa);
+      const isOwn = user && o.user_id === user.id;
       return `
       <div class="item ${o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : '')}">
         <div class="top">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
+            ${isAdmin() ? `<span class="owner-tag">👤 ${o.criado_por || 'Antigo'}</span>` : ''}
             ${o.status === 'Pendente' ? `<span class="alarm-tag ${timeInfo.late ? 'late' : ''}">${timeInfo.text}</span>` : ''}
             ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:4px 10px; font-size:12px;">💬 Abrir Conversa</a>` : ''}
           </div>
@@ -384,26 +438,28 @@
               <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="link-box" title="Abrir link em nova aba">
                 🔗 ${o.link_conversa}
               </a>
-              <button class="sec" style="padding:6px 10px;" onclick="editLink('${o.id}')" title="Editar link">✏️</button>
+              ${isOwn ? `<button class="sec" style="padding:6px 10px;" onclick="editLink('${o.id}')" title="Editar link">✏️</button>` : ''}
             </div>
             <input type="url" id="l-${o.id}" class="hidden" placeholder="🔗 Cole o link da conversa aqui..." value="${o.link_conversa}">
           ` : `
-            <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui..." value="">
+            <input type="url" id="l-${o.id}" placeholder="🔗 Cole o link da conversa aqui..." value="" ${!isOwn ? 'disabled' : ''}>
           `}
         </div>
-        <textarea id="n-${o.id}" rows="2" placeholder="Anotações...">${o.anotacoes || ''}</textarea>
-        <div class="actions">
-          <button id="bn-${o.id}" class="sec" onclick="saveDetails('${o.id}')">Salvar Alterações</button>
-          ${o.status === 'Pendente' ? `
-            <div class="mini-timer">
-              <span style="font-size:12px;">Lembrar em:</span>
-              <input type="number" id="m-${o.id}" placeholder="min" min="1">
-              <button class="sec" style="padding:6px 10px;" onclick="setCustomTimer('${o.id}')">Definir</button>
-            </div>
-          ` : ''}
-          <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Reabrir ⏳'}</button>
-          <button class="del" onclick="del('${o.id}')">Excluir</button>
-        </div>
+        <textarea id="n-${o.id}" rows="2" placeholder="Anotações..." ${!isOwn ? 'disabled' : ''}>${o.anotacoes || ''}</textarea>
+        ${isOwn ? `
+          <div class="actions">
+            <button id="bn-${o.id}" class="sec" onclick="saveDetails('${o.id}')">Salvar Alterações</button>
+            ${o.status === 'Pendente' ? `
+              <div class="mini-timer">
+                <span style="font-size:12px;">Lembrar em:</span>
+                <input type="number" id="m-${o.id}" placeholder="min" min="1">
+                <button class="sec" style="padding:6px 10px;" onclick="setCustomTimer('${o.id}')">Definir</button>
+              </div>
+            ` : ''}
+            <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Reabrir ⏳'}</button>
+            <button class="del" onclick="del('${o.id}')">Excluir</button>
+          </div>
+        ` : `<small style="color:var(--muted);">👁️ Modo visualização (pedido de outro atendente)</small>`}
       </div>`;
     }).join('') : '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
   }
@@ -446,7 +502,7 @@
     const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
     const nowMs = Date.now();
 
-    const dueOrders = orders.filter(o => o.status === 'Pendente' && o.proximo_alarme && new Date(o.proximo_alarme).getTime() <= nowMs);
+    const dueOrders = orders.filter(o => user && o.user_id === user.id && o.status === 'Pendente' && o.proximo_alarme && new Date(o.proximo_alarme).getTime() <= nowMs);
 
     if (dueOrders.length > 0) {
       document.title = `⚠️ (${dueOrders.length}) RESPONDER CLIENTE!`;
