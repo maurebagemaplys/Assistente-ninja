@@ -344,9 +344,66 @@
 
     .empty { text-align: center; color: var(--muted); padding: 32px 12px; font-size: 13.5px; }
     .hidden { display: none !important; }
+
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .stat-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .stat-chip {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .stat-chip.warn { color: #ef4444; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08); }
+    .stat-chip.ok { color: #10b981; border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.08); }
+
+    .backup-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .offhours-banner {
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      background: rgba(249, 115, 22, 0.12);
+      border: 1px solid rgba(249, 115, 22, 0.28);
+      color: var(--text);
+    }
+
+    .version-badge {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      z-index: 9998;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: var(--muted);
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      pointer-events: none;
+      user-select: none;
+    }
   </style>
 </head>
 <body>
+  <div class="version-badge">beta 1.5.0 • 03/12/2026</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -444,10 +501,35 @@
         <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Seu pedido já está em separação e despacho na logística. Assim que emitir o rastreio, atualizamos por aqui!')">Status logística</button>
         <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Recebemos seu caso no suporte técnico e já estamos analisando. Te retorno com a posição em breve!')">Análise suporte</button>
         <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Conseguiu concluir a compra ou ficou alguma dúvida sobre a configuração/prazo?')">Retorno pré-venda</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="openQuickReplyModal()">+ Nova resposta</button>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-chips" id="stats-bar"></div>
+        <div class="backup-actions">
+          <button type="button" class="btn-ghost btn-sm" onclick="exportBackupJson()">Exportar JSON</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('import-backup-input').click()">Importar JSON</button>
+          <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)">
+        </div>
       </div>
     </div>
 
     <div id="list"><div class="empty">Carregando...</div></div>
+  </div>
+</div>
+
+<!-- Nova Resposta Rápida -->
+<div id="quick-reply-modal" class="modal-bg hidden" onclick="if(event.target===this) closeQuickReplyModal()">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h3>Nova resposta rápida</h3>
+      <button type="button" class="btn-ghost btn-sm" onclick="closeQuickReplyModal()">✕</button>
+    </div>
+    <input type="text" id="qr-label" placeholder="Título do botão (ex: Solicitar NF)">
+    <textarea id="qr-text" rows="4" placeholder="Texto da mensagem (use {cliente}, {pedido} ou {ref} se quiser)..."></textarea>
+    <div class="modal-foot">
+      <button type="button" class="btn-ghost" onclick="closeQuickReplyModal()">Cancelar</button>
+      <button type="button" class="btn-primary" onclick="saveCustomQuickReply()">Salvar</button>
+    </div>
   </div>
 </div>
 
@@ -527,6 +609,10 @@
       <input type="url" id="edit-link" placeholder="Link do chat" style="margin:0;">
       <a id="edit-open-link" href="#" target="_blank" rel="noopener noreferrer" class="link-btn btn-primary hidden" style="white-space:nowrap;">Abrir chat</a>
     </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+      <span class="user-sub">Anotações e histórico</span>
+      <button type="button" id="add-timestamp-btn" class="btn-ghost btn-sm" onclick="appendNoteTimestamp()">+ Carimbar horário</button>
+    </div>
     <textarea id="edit-note" rows="7" placeholder="Observações..."></textarea>
     <div class="modal-foot">
       <button type="button" class="btn-ghost" onclick="closeEditOrderModal()">Fechar</button>
@@ -595,8 +681,9 @@
   function getItemMeta(id) { return extraMeta[String(id)] || { canal: 'ManyChat', ref: '' }; }
 
   function copyQuickText(text) {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    ninjaPopup({ title: 'Copiado', desc: 'Mensagem pronta para colar no chat:\n\n' + text });
+    const resolved = applyMessagePlaceholders(text);
+    navigator.clipboard?.writeText(resolved).catch(() => {});
+    ninjaPopup({ title: 'Copiado', desc: 'Mensagem pronta para colar no chat:\n\n' + resolved });
   }
 
   function buildCustomAudioPlayer() {
@@ -970,6 +1057,8 @@
     const openBtn = document.getElementById('edit-open-link');
     if (o.link_conversa) { openBtn.href = formatUrl(o.link_conversa); openBtn.classList.remove('hidden'); }
     else openBtn.classList.add('hidden');
+    lastSelectedOrder = o;
+    document.getElementById('add-timestamp-btn').classList.toggle('hidden', !isOwn);
     document.getElementById('edit-save-btn').classList.toggle('hidden', !isOwn);
     document.getElementById('edit-order-modal').classList.remove('hidden');
   }
@@ -1275,7 +1364,7 @@
           <div class="card-title-group">
             <span class="card-title">${heading}</span>
             <span class="meta-tag channel">${meta.canal || 'ManyChat'}</span>
-            ${meta.ref ? `<span class="meta-tag">${meta.ref}</span>` : ''}
+            ${meta.ref ? `<span class="meta-tag" title="Clique para copiar ref" onclick="event.stopPropagation(); copyQuickRef('${o.id}', '${meta.ref.replace(/'/g, "\\'")}')">${meta.ref} 📋</span>` : ''}
             ${o.status === 'Pendente' ? `<span id="alarm-tag-${o.id}" class="meta-tag ${timeInfo.late ? 'alert' : ''}">${timeInfo.text}</span>` : ''}
             ${isAdmin() ? `<span class="meta-tag">${ownerNick} · ${ownerSector}</span>` : ''}
           </div>
@@ -1313,6 +1402,7 @@
         </div>
       </div>`;
     }).join('') : '<div class="empty">Nenhum registro por aqui.</div>';
+    updateStatsBar(list);
   }
 
   function updateAudioButtonUI() {
@@ -1324,7 +1414,7 @@
   function toggleAudioMute() {
     audioOn = !audioOn;
     updateAudioButtonUI();
-    if (audioOn) { unlockAudioContext(); playSingleAlertSound(); }
+    if (audioOn) { unlockAudioContext(); requestBrowserNotificationPermission(); playSingleAlertSound(); }
     else stopAlarmRinging();
   }
 
@@ -1395,6 +1485,175 @@
 
   const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 1000)`], { type: 'application/javascript' })));
   w.onmessage = () => { syncRealTimeAlarms(); };
+
+  const CUSTOM_QR_KEY = 'ninja_custom_quick_replies_v1';
+  let customQuickReplies = JSON.parse(localStorage.getItem(CUSTOM_QR_KEY) || '[]');
+  let lastSelectedOrder = null;
+
+  function renderCustomQuickReplies() {
+    const container = document.querySelector('.quick-replies');
+    if (!container) return;
+    container.querySelectorAll('.custom-qr-btn').forEach(el => el.remove());
+    const addBtn = container.querySelector('button[onclick="openQuickReplyModal()"]');
+    customQuickReplies.forEach((qr, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-ghost btn-sm custom-qr-btn';
+      btn.innerText = qr.label;
+      btn.title = 'Clique para copiar (duplo clique remove)';
+      btn.onclick = () => copyQuickText(qr.text);
+      btn.ondblclick = async (e) => {
+        e.stopPropagation();
+        const ok = await ninjaPopup({
+          title: 'Remover resposta rápida',
+          desc: `Excluir o atalho "${qr.label}"?`,
+          type: 'confirm',
+          confirmText: 'Excluir',
+          danger: true
+        });
+        if (!ok) return;
+        customQuickReplies.splice(idx, 1);
+        localStorage.setItem(CUSTOM_QR_KEY, JSON.stringify(customQuickReplies));
+        renderCustomQuickReplies();
+      };
+      if (addBtn) container.insertBefore(btn, addBtn);
+      else container.appendChild(btn);
+    });
+  }
+
+  function openQuickReplyModal() {
+    document.getElementById('qr-label').value = '';
+    document.getElementById('qr-text').value = '';
+    document.getElementById('quick-reply-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('qr-label').focus(), 40);
+  }
+
+  function closeQuickReplyModal() {
+    document.getElementById('quick-reply-modal').classList.add('hidden');
+  }
+
+  function saveCustomQuickReply() {
+    const label = document.getElementById('qr-label').value.trim();
+    const text = document.getElementById('qr-text').value.trim();
+    if (!label || !text) {
+      return ninjaPopup({ title: 'Campos obrigatórios', desc: 'Preencha o título do botão e a mensagem.' });
+    }
+    customQuickReplies.push({ label, text });
+    localStorage.setItem(CUSTOM_QR_KEY, JSON.stringify(customQuickReplies));
+    renderCustomQuickReplies();
+    closeQuickReplyModal();
+  }
+
+  function applyMessagePlaceholders(text) {
+    if (!lastSelectedOrder) return text;
+    const meta = getItemMeta(lastSelectedOrder.id);
+    return text
+      .replace(/\{cliente\}/gi, lastSelectedOrder.nome_cliente || 'Cliente')
+      .replace(/\{pedido\}/gi, lastSelectedOrder.numero_pedido || '')
+      .replace(/\{ref\}/gi, meta.ref || '');
+  }
+
+  function copyQuickRef(id, refText) {
+    if (!refText) return;
+    navigator.clipboard?.writeText(refText).catch(() => {});
+    ninjaPopup({ title: 'Referência copiada', desc: `Código copiado: ${refText}` });
+  }
+
+  function appendNoteTimestamp() {
+    const noteEl = document.getElementById('edit-note');
+    if (!noteEl || noteEl.disabled) return;
+    const now = new Date();
+    const stamp = `[${now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}] `;
+    const cur = noteEl.value;
+    noteEl.value = cur ? (cur.endsWith('\n') ? cur + stamp : cur + '\n' + stamp) : stamp;
+    noteEl.focus();
+  }
+
+  function updateStatsBar(filteredList) {
+    const statsEl = document.getElementById('stats-bar');
+    if (!statsEl) return;
+    const nowMs = Date.now();
+    const pendingCount = filteredList.filter(o => o.status === 'Pendente').length;
+    const overdueCount = filteredList.filter(o =>
+      o.status === 'Pendente' && o.proximo_alarme && new Date(o.proximo_alarme).getTime() <= nowMs
+    ).length;
+    const doneCount = filteredList.filter(o =>
+      o.status === 'Atendido' || o.status === 'Finalizado' || o.status === 'Finalizada'
+    ).length;
+
+    const d = new Date(), day = d.getDay(), h = d.getHours();
+    const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
+    const offHoursBadge = (!isWorkingHours && overdueCount > 0)
+      ? `<span class="stat-chip warn" title="Alarmes sonoros ativos apenas Seg-Sex das 9h às 18h">Fora do horário comercial (${overdueCount} vencido(s))</span>`
+      : '';
+
+    statsEl.innerHTML = `
+      <span class="stat-chip">Pendentes: ${pendingCount}</span>
+      <span class="stat-chip ${overdueCount > 0 ? 'warn' : ''}">Atrasados: ${overdueCount}</span>
+      <span class="stat-chip ok">Concluídos: ${doneCount}</span>
+      ${offHoursBadge}
+    `;
+  }
+
+  function exportBackupJson() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      localPreSales,
+      localSectors,
+      extraMeta,
+      customQuickReplies
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `setup-ninja-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackupJson(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Formato inválido');
+        if (Array.isArray(parsed.localPreSales)) {
+          localPreSales = parsed.localPreSales;
+          savePreSales();
+        }
+        if (parsed.localSectors && typeof parsed.localSectors === 'object') {
+          localSectors = { ...localSectors, ...parsed.localSectors };
+          localStorage.setItem(SECTOR_CACHE_KEY, JSON.stringify(localSectors));
+        }
+        if (parsed.extraMeta && typeof parsed.extraMeta === 'object') {
+          extraMeta = { ...extraMeta, ...parsed.extraMeta };
+          saveExtraMeta();
+        }
+        if (Array.isArray(parsed.customQuickReplies)) {
+          customQuickReplies = parsed.customQuickReplies;
+          localStorage.setItem(CUSTOM_QR_KEY, JSON.stringify(customQuickReplies));
+          renderCustomQuickReplies();
+        }
+        render();
+        await ninjaPopup({ title: 'Backup importado', desc: 'Dados locais restaurados com sucesso.' });
+      } catch (err) {
+        await ninjaPopup({ title: 'Erro ao importar', desc: 'Arquivo JSON inválido ou corrompido.' });
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function requestBrowserNotificationPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  }
+
+  renderCustomQuickReplies();
 
   start();
 </script>
