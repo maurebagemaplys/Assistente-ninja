@@ -52,6 +52,8 @@
       background-attachment: fixed;
     }
 
+    body.dark input[type="datetime-local"] { color-scheme: dark; }
+
     .container { max-width: 960px; margin: 0 auto; }
 
     .top-brand {
@@ -134,8 +136,10 @@
     .info.minimized { padding: 8px 14px; }
     .min-btn { background: rgba(249, 115, 22, 0.22); color: var(--text); padding: 4px 10px; font-size: 12px; flex-shrink: 0; box-shadow: none; }
 
-    .form-grid { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
-    @media (max-width: 650px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-grid { display: grid; grid-template-columns: 1fr 2fr 1.6fr; gap: 10px; }
+    .alarm-input-group { display: flex; gap: 6px; align-items: center; }
+    .alarm-input-group select { width: auto; min-width: 115px; margin-bottom: 10px; padding: 10px 8px; }
+    @media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
 
     .item { padding: 16px; margin-bottom: 12px; border-left: 5px solid #f97316; }
     .item.done { border-left-color: #10b981; }
@@ -160,8 +164,10 @@
     body:not(.dark) .link-box { color: #ea580c; }
     .link-box:hover { border-color: #f97316; text-decoration: underline; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .mini-timer { display: flex; align-items: center; gap: 4px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); }
-    .mini-timer input { width: 65px; margin: 0; padding: 6px; text-align: center; }
+    .mini-timer { display: flex; align-items: center; gap: 5px; background: var(--input-bg); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); flex-wrap: wrap; }
+    .mini-timer select { width: auto; margin: 0; padding: 5px 6px; font-size: 12px; }
+    .mini-timer input[type="number"] { width: 62px; margin: 0; padding: 6px; text-align: center; }
+    .mini-timer input[type="datetime-local"] { width: auto; margin: 0; padding: 5px 6px; font-size: 12px; }
 
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 9999;
@@ -248,7 +254,15 @@
       <div class="form-grid">
         <input type="text" id="new-num" placeholder="Nº Pedido (ex: #1042)">
         <input type="text" id="new-cli" placeholder="Nome do Cliente">
-        <input type="number" id="new-mins" placeholder="Lembrar em (min)" min="1" value="15">
+        <div class="alarm-input-group">
+          <select id="new-alarm-mode" onchange="toggleNewAlarmMode()">
+            <option value="min">Minutos</option>
+            <option value="hour">Horas</option>
+            <option value="date">Data/Hora</option>
+          </select>
+          <input type="number" id="new-mins" placeholder="Ex: 15" min="1" value="15">
+          <input type="datetime-local" id="new-datetime" class="hidden">
+        </div>
       </div>
       <input type="url" id="new-link" placeholder="🔗 Link da conversa no chat / WhatsApp (opcional)">
       <textarea id="new-note" rows="2" placeholder="Anotações sobre o atendimento..."></textarea>
@@ -507,6 +521,43 @@
     }
     await load();
   }
+  function getLocalDatetimeValue(offsetMins = 60) {
+    const d = new Date(Date.now() + offsetMins * 60000);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function toggleNewAlarmMode() {
+    const mode = document.getElementById('new-alarm-mode').value;
+    const numInp = document.getElementById('new-mins');
+    const dateInp = document.getElementById('new-datetime');
+    if (mode === 'date') {
+      numInp.classList.add('hidden');
+      dateInp.classList.remove('hidden');
+      if (!dateInp.value) dateInp.value = getLocalDatetimeValue(60);
+    } else {
+      dateInp.classList.add('hidden');
+      numInp.classList.remove('hidden');
+      numInp.value = mode === 'hour' ? '1' : '15';
+      numInp.placeholder = mode === 'hour' ? 'Horas' : 'Min';
+    }
+  }
+
+  function toggleCardAlarmMode(id) {
+    const mode = document.getElementById('mode-' + id).value;
+    const numInp = document.getElementById('m-' + id);
+    const dateInp = document.getElementById('dt-' + id);
+    if (mode === 'date') {
+      numInp.classList.add('hidden');
+      dateInp.classList.remove('hidden');
+      if (!dateInp.value) dateInp.value = getLocalDatetimeValue(60);
+    } else {
+      dateInp.classList.add('hidden');
+      numInp.classList.remove('hidden');
+      numInp.placeholder = mode === 'hour' ? 'hrs' : 'min';
+    }
+  }
+
   async function load() {
     const [ordersRes, profilesRes] = await Promise.all([
       sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true }),
@@ -531,32 +582,61 @@
     const cli = document.getElementById('new-cli').value.trim();
     const link = document.getElementById('new-link').value.trim();
     const note = document.getElementById('new-note').value.trim();
-    const mins = parseInt(document.getElementById('new-mins').value) || 15;
+    const mode = document.getElementById('new-alarm-mode').value;
+
     if (!num || !cli) {
       return ninjaPopup({ title: '⚠️ Campos Obrigatórios', desc: 'Preencha o Nº do Pedido e o Nome do Cliente antes de salvar.' });
     }
 
-    const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
+    let nextAlarmDate;
+    if (mode === 'date') {
+      const dtVal = document.getElementById('new-datetime').value;
+      if (!dtVal) return ninjaPopup({ title: '📅 Data Inválida', desc: 'Escolha a data e o horário para o lembrete.' });
+      nextAlarmDate = new Date(dtVal);
+      if (isNaN(nextAlarmDate.getTime()) || nextAlarmDate.getTime() <= Date.now()) {
+        return ninjaPopup({ title: '📅 Data no Passado', desc: 'Selecione uma data e horário futuros para o alarme.' });
+      }
+    } else {
+      const val = parseInt(document.getElementById('new-mins').value) || 15;
+      const mult = mode === 'hour' ? 60 : 1;
+      nextAlarmDate = new Date(Date.now() + val * mult * 60000);
+    }
+
     await sb.from('pedidos').insert([{
       user_id: user.id, criado_por: user.email, numero_pedido: num, nome_cliente: cli,
-      link_conversa: link, anotacoes: note, status: 'Pendente', proximo_alarme: nextAlarm
+      link_conversa: link, anotacoes: note, status: 'Pendente', proximo_alarme: nextAlarmDate.toISOString()
     }]);
 
     document.getElementById('new-num').value = '';
     document.getElementById('new-cli').value = '';
     document.getElementById('new-link').value = '';
     document.getElementById('new-note').value = '';
-    document.getElementById('new-mins').value = '15';
+    document.getElementById('new-alarm-mode').value = 'min';
+    toggleNewAlarmMode();
     load();
   }
 
   async function setCustomTimer(id) {
-    const mins = parseInt(document.getElementById('m-' + id).value);
-    if (!mins || mins < 1) {
-      return ninjaPopup({ title: '⏰ Tempo Inválido', desc: 'Digite a quantidade de minutos para o novo alarme (ex: 15 ou 30).' });
+    const mode = document.getElementById('mode-' + id).value;
+    let nextAlarmDate;
+
+    if (mode === 'date') {
+      const dtVal = document.getElementById('dt-' + id).value;
+      if (!dtVal) return ninjaPopup({ title: '📅 Data Inválida', desc: 'Selecione a data e o horário desejados.' });
+      nextAlarmDate = new Date(dtVal);
+      if (isNaN(nextAlarmDate.getTime()) || nextAlarmDate.getTime() <= Date.now()) {
+        return ninjaPopup({ title: '📅 Data no Passado', desc: 'Escolha uma data e horário futuros para o novo alarme.' });
+      }
+    } else {
+      const val = parseInt(document.getElementById('m-' + id).value);
+      if (!val || val < 1) {
+        return ninjaPopup({ title: '⏰ Tempo Inválido', desc: `Digite a quantidade de ${mode === 'hour' ? 'horas' : 'minutos'} para o novo alarme.` });
+      }
+      const mult = mode === 'hour' ? 60 : 1;
+      nextAlarmDate = new Date(Date.now() + val * mult * 60000);
     }
-    const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
-    await sb.from('pedidos').update({ proximo_alarme: nextAlarm, status: 'Pendente' }).eq('id', id);
+
+    await sb.from('pedidos').update({ proximo_alarme: nextAlarmDate.toISOString(), status: 'Pendente' }).eq('id', id);
     load();
   }
 
@@ -609,11 +689,24 @@
 
   function formatTimeLeft(isoDate) {
     if (!isoDate) return { text: 'Sem alarme ativo', late: false };
-    const diffMs = new Date(isoDate).getTime() - Date.now();
+    const target = new Date(isoDate);
+    const now = new Date();
+    const diffMs = target.getTime() - now.getTime();
     const diffMins = Math.ceil(diffMs / 60000);
     if (diffMins <= 0) return { text: '🔔 Hora de responder!', late: true };
-    const targetTime = new Date(isoDate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    return { text: `⏰ Em ${diffMins} min (às ${targetTime})`, late: false };
+
+    const timeStr = target.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const isSameDay = target.toDateString() === now.toDateString();
+
+    if (!isSameDay) {
+      const dateStr = target.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      return { text: `📅 Dia ${dateStr} às ${timeStr}`, late: false };
+    }
+    if (diffMins >= 60) {
+      const h = Math.floor(diffMins / 60), m = diffMins % 60;
+      return { text: `⏰ Em ${h}h${m ? m + 'm' : ''} (às ${timeStr})`, late: false };
+    }
+    return { text: `⏰ Em ${diffMins} min (às ${timeStr})`, late: false };
   }
 
   function formatUrl(url) {
@@ -677,8 +770,14 @@
           <div class="actions">
             <button id="bn-${o.id}" class="sec" onclick="saveDetails('${o.id}')">Salvar Alterações</button>
             <div class="mini-timer">
-              <span style="font-size:12px;">Novo alarme:</span>
+              <span style="font-size:12px;">Alarme:</span>
+              <select id="mode-${o.id}" onchange="toggleCardAlarmMode('${o.id}')">
+                <option value="min">Min</option>
+                <option value="hour">Horas</option>
+                <option value="date">Data/Hora</option>
+              </select>
               <input type="number" id="m-${o.id}" placeholder="min" min="1">
+              <input type="datetime-local" id="dt-${o.id}" class="hidden">
               <button class="sec" style="padding:6px 10px;" onclick="setCustomTimer('${o.id}')">Definir</button>
             </div>
             ${o.status !== 'Finalizado' ? `
