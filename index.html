@@ -109,6 +109,7 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+    .admin-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .admin-bar select { width: auto; min-width: 240px; margin: 0; }
     .owner-tag { font-size: 11px; background: rgba(139, 92, 246, 0.25); color: #c4b5fd; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
     body:not(.dark) .owner-tag { color: #5b21b6; }
@@ -163,6 +164,7 @@
 
   <div id="auth-screen" class="box auth-box">
     <h2 style="text-align:center; margin-top:0;">Assistente de Pedidos</h2>
+    <input type="text" id="nickname" placeholder="Seu apelido (usado ao criar conta)">
     <input type="email" id="email" placeholder="Seu e-mail">
     <input type="password" id="password" placeholder="Sua senha (mín. 6 dígitos)">
     <button style="width:100%; margin-bottom:8px; justify-content:center;" onclick="handleLogin()">Entrar</button>
@@ -172,22 +174,27 @@
 
   <div id="app-screen" class="hidden">
     <div class="box header">
-      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email" style="color:var(--muted);"></small></div>
+      <div>
+        <strong style="font-size:18px;" id="header-greeting">Meus Atendimentos</strong><br>
+        <small id="user-email" style="color:var(--muted);"></small>
+      </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button id="audio-btn" onclick="enableAudio()">🔇 Som Desativado</button>
         <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
     </div>
 
-    <!-- ABA EXCLUSIVA DA CONTA MESTRE -->
     <div id="admin-panel" class="admin-bar hidden">
       <div>
         <strong>👑 Painel Mestre (Monitoramento)</strong><br>
-        <small style="color:var(--muted);">Selecione um atendente para visualizar a aba dele</small>
+        <small style="color:var(--muted);">Selecione um atendente para ver a aba ou editar o apelido</small>
       </div>
-      <select id="admin-user-filter" onchange="render()">
-        <option value="ALL">👥 Todos os Atendentes</option>
-      </select>
+      <div class="admin-controls">
+        <select id="admin-user-filter" onchange="onAdminSelectChange()">
+          <option value="ALL">👥 Todos os Atendentes</option>
+        </select>
+        <button id="edit-nick-btn" class="sec hidden" onclick="editSelectedNickname()" title="Alterar apelido desta conta">✏️ Apelido</button>
+      </div>
     </div>
 
     <div class="info" id="status-box">
@@ -225,10 +232,17 @@
   const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
   const ADMIN_EMAIL = 'diariogng1@gmail.com';
-  let sb = null, user = null, orders = [], audioOn = false, ctx = null, bannerMinimized = false;
+  let sb = null, user = null, orders = [], profiles = {}, audioOn = false, ctx = null, bannerMinimized = false;
 
   function isAdmin() {
     return user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  }
+
+  function getDisplayName(userId, fallbackEmail) {
+    if (userId && profiles[userId] && profiles[userId].apelido) {
+      return profiles[userId].apelido;
+    }
+    return fallbackEmail ? fallbackEmail.split('@')[0] : 'Atendente';
   }
 
   function toggleBanner(forceExpand = false) {
@@ -280,6 +294,16 @@
     } else { setTimeout(start, 200); }
   }
 
+  async function ensureProfile(u, customNick = '') {
+    const nick = (customNick || u.user_metadata?.apelido || u.email.split('@')[0]).trim();
+    const { data } = await sb.from('perfis').select('*').eq('user_id', u.id).maybeSingle();
+    if (!data) {
+      await sb.from('perfis').insert([{ user_id: u.id, email: u.email, apelido: nick }]);
+    } else if (customNick) {
+      await sb.from('perfis').update({ apelido: nick }).eq('user_id', u.id);
+    }
+  }
+
   async function handleLogin() {
     if (!sb) return msg('Carregando servidor...');
     msg('Entrando...', true);
@@ -287,50 +311,117 @@
     const password = document.getElementById('password').value;
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return msg('Erro: ' + error.message);
-    user = data.user; openApp();
+    user = data.user;
+    await ensureProfile(user);
+    openApp();
   }
 
   async function handleSignUp() {
     if (!sb) return msg('Carregando servidor...');
     msg('Criando conta...', true);
+    const nick = document.getElementById('nickname').value.trim();
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
+    if (!nick) return msg('Digite um apelido para a sua conta.');
     if (!email || password.length < 6) return msg('Use e-mail válido e senha com 6+ dígitos.');
-    const { data, error } = await sb.auth.signUp({ email, password });
+
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { apelido: nick } }
+    });
     if (error) return msg('Erro: ' + error.message);
-    if (data.session) { user = data.user; openApp(); }
-    else { msg('Conta criada! Agora clique em Entrar.', true); }
+    if (data.session) {
+      user = data.user;
+      await ensureProfile(user, nick);
+      openApp();
+    } else {
+      msg('Conta criada! Agora clique em Entrar.', true);
+    }
   }
 
   async function handleLogout() { await sb.auth.signOut(); location.reload(); }
 
-  function openApp() {
+  async function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
-    document.getElementById('user-email').innerText = user.email + (isAdmin() ? ' (Conta Mestre)' : '');
     if (isAdmin()) {
       document.getElementById('admin-panel').classList.remove('hidden');
     }
-    load();
+    await load();
+  }
+
+  function updateHeaderInfo() {
+    const myNick = getDisplayName(user.id, user.email);
+    document.getElementById('header-greeting').innerText = `Olá, ${myNick}!`;
+    document.getElementById('user-email').innerText = user.email + (isAdmin() ? ' • Conta Mestre' : '');
   }
 
   function updateAdminUsersList() {
     if (!isAdmin()) return;
     const sel = document.getElementById('admin-user-filter');
     const current = sel.value;
-    const emails = [...new Set(orders.map(o => o.criado_por).filter(Boolean))];
+
+    const userMap = {};
+    Object.values(profiles).forEach(p => {
+      userMap[p.user_id] = { id: p.user_id, email: p.email, apelido: p.apelido };
+    });
+    orders.forEach(o => {
+      if (o.user_id && !userMap[o.user_id]) {
+        userMap[o.user_id] = { id: o.user_id, email: o.criado_por || '', apelido: getDisplayName(o.user_id, o.criado_por) };
+      }
+    });
+
+    const listUsers = Object.values(userMap);
     sel.innerHTML = `<option value="ALL">👥 Todos os Atendentes (${orders.length})</option>` +
-      emails.map(em => `<option value="${em}">👤 ${em}</option>`).join('');
+      listUsers.map(u => `<option value="${u.id}">👤 ${u.apelido} (${u.email})</option>`).join('');
+
     if ([...sel.options].some(opt => opt.value === current)) sel.value = current;
+    onAdminSelectChange(false);
   }
 
-  async function load() {
-    const { data } = await sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true });
-    if (data) {
-      orders = data;
-      updateAdminUsersList();
-      render();
+  function onAdminSelectChange(shouldRender = true) {
+    const val = document.getElementById('admin-user-filter').value;
+    const btn = document.getElementById('edit-nick-btn');
+    if (val === 'ALL') btn.classList.add('hidden');
+    else btn.classList.remove('hidden');
+    if (shouldRender) render();
+  }
+
+  async function editSelectedNickname() {
+    const targetId = document.getElementById('admin-user-filter').value;
+    if (!targetId || targetId === 'ALL') return;
+    const prof = profiles[targetId];
+    const currentNick = prof ? prof.apelido : '';
+    const novoApelido = prompt('Digite o novo apelido para esta conta:', currentNick);
+    if (!novoApelido || !novoApelido.trim()) return;
+
+    const cleanNick = novoApelido.trim();
+    if (prof) {
+      await sb.from('perfis').update({ apelido: cleanNick }).eq('user_id', targetId);
+    } else {
+      const sampleOrder = orders.find(o => o.user_id === targetId);
+      await sb.from('perfis').insert([{ user_id: targetId, email: sampleOrder?.criado_por || '', apelido: cleanNick }]);
     }
+    await load();
+  }
+  async function load() {
+    const [ordersRes, profilesRes] = await Promise.all([
+      sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true }),
+      sb.from('perfis').select('*')
+    ]);
+
+    if (profilesRes.data) {
+      profiles = {};
+      profilesRes.data.forEach(p => { profiles[p.user_id] = p; });
+    }
+    if (ordersRes.data) {
+      orders = ordersRes.data;
+    }
+
+    updateHeaderInfo();
+    updateAdminUsersList();
+    render();
   }
 
   async function addOrder() {
@@ -385,6 +476,7 @@
   async function del(id) {
     if (confirm('Excluir pedido?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
   }
+
   function formatTimeLeft(isoDate) {
     if (!isoDate) return { text: 'Sem alarme', late: false };
     const diffMs = new Date(isoDate).getTime() - Date.now();
@@ -414,19 +506,20 @@
     const list = orders.filter(o =>
       (o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q)) &&
       (f === 'Todos' || o.status === f) &&
-      (ownerFilter === 'ALL' || o.criado_por === ownerFilter)
+      (ownerFilter === 'ALL' || o.user_id === ownerFilter)
     );
 
     document.getElementById('list').innerHTML = list.length ? list.map(o => {
       const timeInfo = o.status === 'Pendente' ? formatTimeLeft(o.proximo_alarme) : { text: 'Concluído', late: false };
       const safeUrl = formatUrl(o.link_conversa);
       const isOwn = user && o.user_id === user.id;
+      const ownerNick = getDisplayName(o.user_id, o.criado_por);
       return `
       <div class="item ${o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : '')}">
         <div class="top">
           <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
             <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
-            ${isAdmin() ? `<span class="owner-tag">👤 ${o.criado_por || 'Antigo'}</span>` : ''}
+            ${isAdmin() ? `<span class="owner-tag">👤 ${ownerNick}</span>` : ''}
             ${o.status === 'Pendente' ? `<span class="alarm-tag ${timeInfo.late ? 'late' : ''}">${timeInfo.text}</span>` : ''}
             ${safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:4px 10px; font-size:12px;">💬 Abrir Conversa</a>` : ''}
           </div>
@@ -459,7 +552,7 @@
             <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Reabrir ⏳'}</button>
             <button class="del" onclick="del('${o.id}')">Excluir</button>
           </div>
-        ` : `<small style="color:var(--muted);">👁️ Modo visualização (pedido de outro atendente)</small>`}
+        ` : `<small style="color:var(--muted);">👁️ Modo visualização (atendente: ${ownerNick})</small>`}
       </div>`;
     }).join('') : '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
   }
