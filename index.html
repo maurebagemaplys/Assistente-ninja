@@ -403,7 +403,7 @@
   </style>
 </head>
 <body>
-  <div class="version-badge">beta 1.5.0 • 03/12/2026</div>
+  <div class="version-badge">beta 1.5.1 bugs fixed • 03/12/2026 14:58</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -413,6 +413,7 @@
     <div class="top-actions">
       <button type="button" id="theme-btn" class="btn-ghost btn-sm" onclick="toggleTheme()">☀️ Claro</button>
       <span id="app-top-controls" class="hidden" style="display:inline-flex; gap:6px; align-items:center;">
+        <button type="button" id="notif-btn" class="btn-ghost btn-sm" onclick="enableBrowserNotifications()" title="Ativar alerta nativo do navegador sobre outras abas">🔔 Alertas</button>
         <button type="button" id="audio-btn" class="btn-ghost btn-sm" onclick="toggleAudioMute()">🔊 Som</button>
         <button type="button" class="btn-ghost btn-sm" onclick="openSoundModal()">🎵</button>
         <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Sair</button>
@@ -926,6 +927,7 @@
     document.getElementById('header-sector').classList.remove('hidden');
     audioOn = true;
     updateAudioButtonUI();
+    updateNotifButtonUI();
     unlockAudioContext();
     populateFilterOptions();
     if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
@@ -1216,6 +1218,7 @@
     document.getElementById('new-ref').value = '';
     document.getElementById('new-link').value = '';
     document.getElementById('new-note').value = '';
+    requestBrowserNotificationPermission();
     closeNewOrderModal();
     render();
   }
@@ -1444,18 +1447,42 @@
     } else playDefaultBeep();
   }
 
-  function startAlarmRinging(clientNames, forgotItems = []) {
+  function sendCrossTabNotification(title, body, tag, targetUrl = '') {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      const n = new Notification(title, {
+        body,
+        tag,
+        renotify: true,
+        requireInteraction: true,
+        icon: 'logo.png'
+      });
+      n.onclick = (e) => {
+        e.preventDefault();
+        try { window.focus(); } catch (_) {}
+        if (targetUrl) {
+          try { window.open(targetUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
+        }
+        n.close();
+      };
+    } catch (err) {
+      console.warn('Falha ao exibir notificação nativa:', err);
+    }
+  }
+
+  function startAlarmRinging(clientNames, forgotItems = [], dueItems = []) {
     const titleEl = document.getElementById('alarm-ring-text');
     const subEl = document.getElementById('alarm-ring-sub');
     const linksEl = document.getElementById('alarm-ring-links');
 
     if (forgotItems.length > 0) {
       titleEl.innerText = '⚠️ SEGUNDO ALARME — ESQUECEU DE ATENDER!';
-      subEl.innerText = forgotItems.map(o => {
+      const msgLines = forgotItems.map(o => {
         const label = o._isPre ? 'Pré-Venda' : `#${o.numero_pedido} (${o.nome_cliente || 'Cliente'})`;
         const url = formatUrl(o.link_conversa);
         return `esqueceu né? responde o cara ai man${url ? ` (${url})` : ''} — ${label}`;
-      }).join('\n\n');
+      });
+      subEl.innerText = msgLines.join('\n\n');
       linksEl.innerHTML = forgotItems
         .filter(o => o.link_conversa && o.link_conversa.trim())
         .map(o => {
@@ -1463,10 +1490,32 @@
           const label = o._isPre ? 'Abrir chat (Pré-Venda)' : `Abrir chat — #${o.numero_pedido} ${o.nome_cliente || ''}`;
           return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="link-btn btn-primary btn-sm" style="width:100%;">${label}</a>`;
         }).join('');
+
+      const firstUrl = forgotItems.map(o => formatUrl(o.link_conversa)).find(Boolean) || '';
+      sendCrossTabNotification(
+        '⚠️ Setup Ninja — Esqueceu de atender!',
+        msgLines.join(' | '),
+        'ninja-forgot-' + forgotItems.map(o => o.id).join('-'),
+        firstUrl
+      );
     } else {
       titleEl.innerText = `LEMBRETE: ${clientNames}`;
       subEl.innerText = '';
-      linksEl.innerHTML = '';
+      linksEl.innerHTML = (dueItems || [])
+        .filter(o => o.link_conversa && o.link_conversa.trim())
+        .map(o => {
+          const url = formatUrl(o.link_conversa);
+          const label = o._isPre ? 'Abrir chat (Pré-Venda)' : `Abrir chat — #${o.numero_pedido} ${o.nome_cliente || ''}`;
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="link-btn btn-primary btn-sm" style="width:100%;">${label}</a>`;
+        }).join('');
+
+      const firstUrl = (dueItems || []).map(o => formatUrl(o.link_conversa)).find(Boolean) || '';
+      sendCrossTabNotification(
+        '🔔 Setup Ninja — Lembrete de Atendimento',
+        `Hora de responder: ${clientNames}. Clique para abrir.`,
+        'ninja-due-' + (dueItems || []).map(o => o.id).join('-'),
+        firstUrl
+      );
     }
 
     document.getElementById('alarm-ring-modal').classList.remove('hidden');
@@ -1520,7 +1569,6 @@
     lastDueItems = due;
 
     if (due.length > 0) {
-      document.title = `(${due.length}) Lembrete`;
       const hasNew = due.some(o => !triggeredAlarmIds.has(String(o.id)));
 
       const forgotDue = due.filter(o => {
@@ -1532,17 +1580,20 @@
         return (nowMs - refMs) >= FORGOT_REMINDER_MS;
       });
 
+      const blink = Math.floor(nowMs / 1000) % 2 === 0;
+      document.title = blink ? `🔔 (${due.length}) ATENDER CLIENTE!` : `⚠️ Setup Ninja — ${due.length} pendente(s)`;
+
       if (isWorkingHours && forgotDue.length > 0) {
         forgotDue.forEach(o => {
           triggeredAlarmIds.add(String(o.id));
           if (stoppedAlarmTracking[String(o.id)]) stoppedAlarmTracking[String(o.id)].reminded = true;
         });
         const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
-        startAlarmRinging(names, forgotDue);
+        startAlarmRinging(names, forgotDue, due);
       } else if (isWorkingHours && hasNew) {
         due.forEach(o => triggeredAlarmIds.add(String(o.id)));
         const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
-        startAlarmRinging(names, []);
+        startAlarmRinging(names, [], due);
       }
     } else if (!isAlarmRinging) {
       document.title = 'Setup Ninja — Pedidos';
@@ -1713,10 +1764,47 @@
     reader.readAsText(file);
   }
 
+  function updateNotifButtonUI() {
+    const btn = document.getElementById('notif-btn');
+    if (!btn || !('Notification' in window)) return;
+    if (Notification.permission === 'granted') {
+      btn.innerText = '🔔 Alertas ON';
+      btn.style.color = '#10b981';
+    } else if (Notification.permission === 'denied') {
+      btn.innerText = '🔕 Bloqueado';
+      btn.style.color = '#ef4444';
+    } else {
+      btn.innerText = '🔔 Ativar Alertas';
+      btn.style.color = 'var(--accent)';
+    }
+  }
+
+  async function enableBrowserNotifications() {
+    if (!('Notification' in window)) {
+      return ninjaPopup({ title: 'Não suportado', desc: 'Este navegador não suporta notificações na área de trabalho.' });
+    }
+    if (Notification.permission === 'denied') {
+      return ninjaPopup({
+        title: 'Permissão bloqueada',
+        desc: 'Clique no ícone de cadeado/configurações na barra de endereço do navegador ao lado da URL e altere "Notificações" para "Permitir".'
+      });
+    }
+    const res = await Notification.requestPermission().catch(() => 'default');
+    updateNotifButtonUI();
+    if (res === 'granted') {
+      sendCrossTabNotification(
+        '✅ Alertas entre abas ativados!',
+        'Agora você receberá avisos mesmo quando estiver no ManyChat, Bling ou WhatsApp.',
+        'ninja-test-notif'
+      );
+    }
+  }
+
   function requestBrowserNotificationPermission() {
     if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
+      Notification.requestPermission().then(() => updateNotifButtonUI()).catch(() => {});
     }
+    updateNotifButtonUI();
   }
 
   renderCustomQuickReplies();
