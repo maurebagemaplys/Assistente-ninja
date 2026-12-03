@@ -10,25 +10,34 @@
     document.head.appendChild(s);
   </script>
   <style>
-    * { box-sizing: border-box; font-family: sans-serif; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #1f2937; padding: 16px; }
-    .container { max-width: 900px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
     .box { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
     .auth-box { max-width: 400px; margin: 40px auto; }
-    input, textarea, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
-    button { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    input, textarea, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
     button.sec { background: #e5e7eb; color: #1f2937; }
+    button.sec:hover { background: #d1d5db; }
     button.del { background: #ef4444; }
     button.on { background: #10b981; }
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .info { background: #eff6ff; padding: 10px; border-radius: 8px; font-size: 13px; border-left: 4px solid #2563eb; margin-bottom: 16px; }
+    .info { background: #eff6ff; padding: 12px; border-radius: 8px; font-size: 13px; border-left: 4px solid #2563eb; margin-bottom: 16px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
+    @media (max-width: 650px) { .form-grid { grid-template-columns: 1fr; } }
     .item { background: #fff; padding: 16px; border-radius: 12px; margin-bottom: 12px; border-left: 5px solid #f59e0b; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .item.done { border-left-color: #10b981; opacity: 0.85; }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .item.done { border-left-color: #10b981; opacity: 0.8; }
+    .item.overdue { border-left-color: #ef4444; background: #fef2f2; }
+    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     .Pendente { background: #fef3c7; color: #92400e; }
     .Atendido { background: #d1fae5; color: #065f46; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .alarm-tag { font-size: 12px; font-weight: 600; color: #1d4ed8; background: #dbeafe; padding: 4px 8px; border-radius: 6px; }
+    .alarm-tag.late { color: #b91c1c; background: #fee2e2; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mini-timer { display: flex; align-items: center; gap: 4px; background: #f9fafb; padding: 4px 8px; border-radius: 8px; border: 1px solid #e5e7eb; }
+    .mini-timer input { width: 65px; margin: 0; padding: 6px; text-align: center; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -45,28 +54,33 @@
 
   <div id="app-screen" class="hidden">
     <div class="box header">
-      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email"></small></div>
+      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email" style="color:#6b7280;"></small></div>
       <div style="display:flex; gap:8px;">
         <button id="audio-btn" onclick="enableAudio()">🔇 Ativar Som</button>
         <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
     </div>
 
-    <div class="info">⏰ <strong>Alarme:</strong> Toca a cada 15 min (Seg a Sex, 09h às 18h) se houver pedidos pendentes.</div>
+    <div class="info" id="status-banner">
+      ⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). Deixe esta aba aberta e clique em "Ativar Som".
+    </div>
 
     <div class="box">
       <h3 style="margin-top:0; font-size:16px;">+ Novo Pedido</h3>
-      <input type="text" id="new-num" placeholder="Nº do Pedido (ex: #1042)">
-      <input type="text" id="new-cli" placeholder="Nome do Cliente">
+      <div class="form-grid">
+        <input type="text" id="new-num" placeholder="Nº Pedido (ex: #1042)">
+        <input type="text" id="new-cli" placeholder="Nome do Cliente">
+        <input type="number" id="new-mins" placeholder="Lembrar em (min)" min="1" value="15">
+      </div>
       <textarea id="new-note" rows="2" placeholder="Anotações sobre o atendimento..."></textarea>
       <button onclick="addOrder()">Salvar Pedido</button>
     </div>
 
     <div style="display:flex; gap:8px; margin-bottom:12px;">
       <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()" style="margin:0;">
-      <select id="filter" onchange="render()" style="width:140px; margin:0;">
+      <select id="filter" onchange="render()" style="width:150px; margin:0;">
         <option value="Todos">Todos</option>
-        <option value="Pendente">Pendentes</option>
+        <option value="Pendente" selected>Pendentes</option>
         <option value="Atendido">Atendidos</option>
       </select>
     </div>
@@ -74,6 +88,7 @@
     <div id="list">Carregando...</div>
   </div>
 </div>
+
 <script>
   const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
@@ -93,7 +108,7 @@
   }
 
   async function handleLogin() {
-    if (!sb) return msg('Carregando servidor, tente em 2 segundos...');
+    if (!sb) return msg('Carregando servidor, aguarde 2 segundos...');
     msg('Entrando...', true);
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -103,7 +118,7 @@
   }
 
   async function handleSignUp() {
-    if (!sb) return msg('Carregando servidor, tente em 2 segundos...');
+    if (!sb) return msg('Carregando servidor, aguarde 2 segundos...');
     msg('Criando conta...', true);
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
@@ -124,7 +139,7 @@
   }
 
   async function load() {
-    const { data } = await sb.from('pedidos').select('*').order('criado_em', { ascending: false });
+    const { data } = await sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true });
     if (data) { orders = data; render(); }
   }
 
@@ -132,40 +147,94 @@
     const num = document.getElementById('new-num').value.trim();
     const cli = document.getElementById('new-cli').value.trim();
     const note = document.getElementById('new-note').value.trim();
+    const mins = parseInt(document.getElementById('new-mins').value) || 15;
     if (!num || !cli) return alert('Preencha número e cliente.');
-    await sb.from('pedidos').insert([{ user_id: user.id, numero_pedido: num, nome_cliente: cli, anotacoes: note, status: 'Pendente' }]);
-    document.getElementById('new-num').value = ''; document.getElementById('new-cli').value = ''; document.getElementById('new-note').value = '';
+
+    const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
+    await sb.from('pedidos').insert([{
+      user_id: user.id, numero_pedido: num, nome_cliente: cli,
+      anotacoes: note, status: 'Pendente', proximo_alarme: nextAlarm
+    }]);
+
+    document.getElementById('new-num').value = '';
+    document.getElementById('new-cli').value = '';
+    document.getElementById('new-note').value = '';
+    document.getElementById('new-mins').value = '15';
+    load();
+  }
+
+  async function setCustomTimer(id) {
+    const mins = parseInt(document.getElementById('m-' + id).value);
+    if (!mins || mins < 1) return alert('Digite os minutos (ex: 12 ou 30).');
+    const nextAlarm = new Date(Date.now() + mins * 60000).toISOString();
+    await sb.from('pedidos').update({ proximo_alarme: nextAlarm, status: 'Pendente' }).eq('id', id);
     load();
   }
 
   async function toggle(id, st) {
-    await sb.from('pedidos').update({ status: st === 'Pendente' ? 'Atendido' : 'Pendente' }).eq('id', id);
+    const newSt = st === 'Pendente' ? 'Atendido' : 'Pendente';
+    const updateData = { status: newSt };
+    if (newSt === 'Pendente') {
+      updateData.proximo_alarme = new Date(Date.now() + 15 * 60000).toISOString();
+    }
+    await sb.from('pedidos').update(updateData).eq('id', id);
     load();
   }
 
   async function saveNote(id) {
     await sb.from('pedidos').update({ anotacoes: document.getElementById('n-' + id).value }).eq('id', id);
-    alert('Anotação salva!'); load();
+    const b = document.getElementById('bn-' + id);
+    b.innerText = '✅ Salvo!';
+    setTimeout(() => b.innerText = 'Salvar Nota', 1500);
   }
 
   async function del(id) {
     if (confirm('Excluir pedido?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
   }
 
+  function formatTimeLeft(isoDate) {
+    if (!isoDate) return { text: 'Sem alarme', late: false };
+    const diffMs = new Date(isoDate).getTime() - Date.now();
+    const diffMins = Math.ceil(diffMs / 60000);
+    if (diffMins <= 0) return { text: '🔔 Hora de responder!', late: true };
+    const targetTime = new Date(isoDate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return { text: `⏰ Em ${diffMins} min (às ${targetTime})`, late: false };
+  }
+
   function render() {
     const q = document.getElementById('search').value.toLowerCase();
     const f = document.getElementById('filter').value;
-    const list = orders.filter(o => (o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q)) && (f === 'Todos' || o.status === f));
-    document.getElementById('list').innerHTML = list.length ? list.map(o => `
-      <div class="item ${o.status === 'Atendido' ? 'done' : ''}">
-        <div class="top"><strong>#${o.numero_pedido} - ${o.nome_cliente}</strong><span class="badge ${o.status}">${o.status}</span></div>
-        <textarea id="n-${o.id}" rows="2">${o.anotacoes || ''}</textarea>
+    const list = orders.filter(o =>
+      (o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q)) &&
+      (f === 'Todos' || o.status === f)
+    );
+
+    document.getElementById('list').innerHTML = list.length ? list.map(o => {
+      const timeInfo = o.status === 'Pendente' ? formatTimeLeft(o.proximo_alarme) : { text: 'Concluído', late: false };
+      return `
+      <div class="item ${o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : '')}">
+        <div class="top">
+          <div>
+            <strong>#${o.numero_pedido} - ${o.nome_cliente}</strong>
+            ${o.status === 'Pendente' ? `<span class="alarm-tag ${timeInfo.late ? 'late' : ''}" style="margin-left:8px;">${timeInfo.text}</span>` : ''}
+          </div>
+          <span class="badge ${o.status}">${o.status}</span>
+        </div>
+        <textarea id="n-${o.id}" rows="2" placeholder="Anotações...">${o.anotacoes || ''}</textarea>
         <div class="actions">
-          <button class="sec" onclick="saveNote('${o.id}')">Salvar Nota</button>
-          <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Pendente ⏳'}</button>
+          <button id="bn-${o.id}" class="sec" onclick="saveNote('${o.id}')">Salvar Nota</button>
+          ${o.status === 'Pendente' ? `
+            <div class="mini-timer">
+              <span style="font-size:12px;">Lembrar em:</span>
+              <input type="number" id="m-${o.id}" placeholder="min" min="1">
+              <button class="sec" style="padding:6px 10px;" onclick="setCustomTimer('${o.id}')">Definir</button>
+            </div>
+          ` : ''}
+          <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Reabrir ⏳'}</button>
           <button class="del" onclick="del('${o.id}')">Excluir</button>
         </div>
-      </div>`).join('') : '<p style="text-align:center; color:#6b7280;">Nenhum pedido.</p>';
+      </div>`;
+    }).join('') : '<p style="text-align:center; color:#6b7280;">Nenhum pedido encontrado.</p>';
   }
 
   function enableAudio() {
@@ -179,19 +248,38 @@
   function beep() {
     if (!audioOn || !ctx) return;
     const t = ctx.currentTime;
-    [0, 0.25].forEach(d => {
+    [0, 0.25, 0.5].forEach(d => {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(587.33, t + d);
-      g.gain.setValueAtTime(0.3, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.2);
+      o.frequency.setValueAtTime(659.25, t + d);
+      g.gain.setValueAtTime(0.35, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.2);
       o.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.2);
     });
   }
 
-  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 900000)`], { type: 'application/javascript' })));
-  w.onmessage = () => {
+  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 10000)`], { type: 'application/javascript' })));
+  w.onmessage = async () => {
     const d = new Date(), day = d.getDay(), h = d.getHours();
-    if (day >= 1 && day <= 5 && h >= 9 && h < 18 && orders.some(o => o.status === 'Pendente')) { beep(); document.title = '⚠️ PENDENTE!'; }
-    else { document.title = 'Assistente de Pedidos'; }
+    const isWorkingHours = (day >= 1 && day <= 5 && h >= 9 && h < 18);
+    const nowMs = Date.now();
+
+    const dueOrders = orders.filter(o => o.status === 'Pendente' && o.proximo_alarme && new Date(o.proximo_alarme).getTime() <= nowMs);
+
+    if (dueOrders.length > 0) {
+      document.title = `⚠️ (${dueOrders.length}) RESPONDER CLIENTE!`;
+      if (isWorkingHours) {
+        beep();
+        const names = dueOrders.map(o => o.nome_cliente).join(', ');
+        document.getElementById('status-banner').innerHTML = `🔔 <strong>HORA DE RESPONDER:</strong> ${names}! (Próximo toque em 10 min se continuar pendente)`;
+        for (const item of dueOrders) {
+          const snooze = new Date(nowMs + 10 * 60000).toISOString();
+          await sb.from('pedidos').update({ proximo_alarme: snooze }).eq('id', item.id);
+        }
+        load();
+      }
+    } else {
+      document.title = 'Assistente de Pedidos';
+      render();
+    }
   };
 
   start();
