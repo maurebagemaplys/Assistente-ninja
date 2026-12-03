@@ -89,6 +89,24 @@
 
     .auth-card h2 { margin: 0 0 16px; font-size: 18px; font-weight: 600; text-align: center; }
 
+    .remember-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .remember-row input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
     input, textarea, select {
       width: 100%;
       padding: 10px 12px;
@@ -336,25 +354,48 @@
       <span id="header-sector" class="pill hidden">Suporte Técnico</span>
     </div>
     <div class="top-actions">
-      <button id="theme-btn" class="btn-ghost btn-sm" onclick="toggleTheme()">☀️ Claro</button>
+      <button type="button" id="theme-btn" class="btn-ghost btn-sm" onclick="toggleTheme()">☀️ Claro</button>
       <span id="app-top-controls" class="hidden" style="display:inline-flex; gap:6px; align-items:center;">
-        <button id="audio-btn" class="btn-ghost btn-sm" onclick="toggleAudioMute()">🔊 Som</button>
-        <button class="btn-ghost btn-sm" onclick="openSoundModal()">🎵</button>
-        <button class="btn-ghost btn-sm" onclick="handleLogout()">Sair</button>
+        <button type="button" id="audio-btn" class="btn-ghost btn-sm" onclick="toggleAudioMute()">🔊 Som</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="openSoundModal()">🎵</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="handleLogout()">Sair</button>
       </span>
     </div>
   </div>
 
+  <!-- Tela Exclusiva de Login -->
   <div id="auth-screen" class="panel auth-card">
-    <h2>Entrar</h2>
-    <input type="text" id="nickname" placeholder="Apelido (para criar conta)">
-    <input type="email" id="email" placeholder="E-mail">
-    <input type="password" id="password" placeholder="Senha">
+    <h2>Login</h2>
+    <input type="email" id="email" placeholder="E-mail" autocomplete="email">
+    <input type="password" id="password" placeholder="Senha" autocomplete="current-password">
+    <label class="remember-row">
+      <input type="checkbox" id="remember-me" checked>
+      <span>Lembrar de mim neste navegador</span>
+    </label>
     <button type="button" class="btn-primary" style="width:100%; margin-bottom:8px;" onclick="handleLogin()">Entrar</button>
-    <button type="button" class="btn-ghost" style="width:100%;" onclick="handleSignUp()">Criar conta</button>
+    <button type="button" class="btn-ghost" style="width:100%;" onclick="openSignUpModal()">Criar conta</button>
     <p id="msg" style="text-align:center; font-size:12.5px; margin:10px 0 0; color:#ef4444;"></p>
   </div>
 
+  <!-- Janela Separada para Criar Conta -->
+  <div id="signup-modal" class="modal-bg hidden" onclick="if(event.target===this) closeSignUpModal()">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Criar conta</h3>
+        <button type="button" class="btn-ghost btn-sm" onclick="closeSignUpModal()">✕</button>
+      </div>
+      <input type="text" id="signup-nickname" placeholder="Seu apelido (ex: Pedro, Suporte)">
+      <input type="email" id="signup-email" placeholder="E-mail" autocomplete="email">
+      <input type="password" id="signup-password" placeholder="Senha (mínimo 6 caracteres)" autocomplete="new-password">
+      <p id="signup-msg" style="text-align:center; font-size:12.5px; margin:4px 0 0; color:#ef4444;"></p>
+      <div class="modal-foot">
+        <button type="button" class="btn-ghost" onclick="closeSignUpModal()">Voltar ao login</button>
+        <button type="button" class="btn-primary" onclick="handleSignUp()">Cadastrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aplicativo Principal -->
   <div id="app-screen" class="hidden">
     <div class="panel">
       <div class="user-strip">
@@ -534,6 +575,8 @@
   const STORAGE_KEY = 'ninja_local_records_v1';
   const SECTOR_CACHE_KEY = 'ninja_sector_map_v1';
   const META_CACHE_KEY = 'ninja_extra_meta_v1';
+  const REMEMBER_EMAIL_KEY = 'ninja_saved_email';
+  const SESSION_ONLY_KEY = 'ninja_session_only';
 
   let sb = null, user = null, orders = [], profiles = {}, audioOn = true, ctx = null;
   let currentTab = 'pos';
@@ -656,16 +699,57 @@
     el.innerText = t;
   }
 
+  function signupMsg(t, ok = false) {
+    const el = document.getElementById('signup-msg');
+    el.style.color = ok ? '#10b981' : '#ef4444';
+    el.innerText = t;
+  }
+
+  function openSignUpModal() {
+    signupMsg('');
+    document.getElementById('signup-email').value = document.getElementById('email').value.trim();
+    document.getElementById('signup-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('signup-nickname').focus(), 40);
+  }
+
+  function closeSignUpModal() {
+    document.getElementById('signup-modal').classList.add('hidden');
+  }
+
   function initSupabaseClient() {
     if (sb) return true;
     const lib = window.supabase;
     if (!lib || typeof lib.createClient !== 'function') return false;
-    sb = lib.createClient(URL_SB, KEY_SB);
+    sb = lib.createClient(URL_SB, KEY_SB, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
     return true;
   }
 
+  function restoreRememberedEmail() {
+    const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+    if (savedEmail) {
+      document.getElementById('email').value = savedEmail;
+      document.getElementById('remember-me').checked = true;
+    }
+  }
+
   function start() {
+    restoreRememberedEmail();
     if (initSupabaseClient()) {
+      const wasSessionOnly = localStorage.getItem(SESSION_ONLY_KEY) === '1';
+      const isNewBrowserSession = !sessionStorage.getItem('ninja_active_tab');
+      sessionStorage.setItem('ninja_active_tab', '1');
+
+      if (wasSessionOnly && isNewBrowserSession) {
+        sb.auth.signOut().catch(() => {});
+        return;
+      }
+
       sb.auth.getSession().then(({ data }) => {
         if (data && data.session && data.session.user) {
           user = data.session.user;
@@ -692,7 +776,18 @@
     if (!initSupabaseClient()) return msg('Carregando conexão...');
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
+    const rememberMe = document.getElementById('remember-me').checked;
     if (!email || !password) return msg('Preencha e-mail e senha.');
+
+    if (rememberMe) {
+      localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+      localStorage.removeItem(SESSION_ONLY_KEY);
+    } else {
+      localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      localStorage.setItem(SESSION_ONLY_KEY, '1');
+    }
+    sessionStorage.setItem('ninja_active_tab', '1');
+
     msg('Entrando...', true);
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return msg('Erro: ' + error.message);
@@ -703,30 +798,40 @@
   }
 
   async function handleSignUp() {
-    if (!initSupabaseClient()) return msg('Carregando conexão...');
-    const nick = document.getElementById('nickname').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-    if (!nick) return msg('Informe um apelido.');
-    if (!email || password.length < 6) return msg('E-mail inválido ou senha < 6 dígitos.');
+    if (!initSupabaseClient()) return signupMsg('Carregando conexão...');
+    const nick = document.getElementById('signup-nickname').value.trim();
+    const email = document.getElementById('signup-email').value.trim();
+    const password = document.getElementById('signup-password').value;
+    if (!nick) return signupMsg('Informe um apelido.');
+    if (!email || password.length < 6) return signupMsg('E-mail inválido ou senha < 6 dígitos.');
+
+    signupMsg('Criando conta...', true);
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { apelido: nick } } });
-    if (error) return msg('Erro: ' + error.message);
+    if (error) return signupMsg('Erro: ' + error.message);
+
+    localStorage.setItem(REMEMBER_EMAIL_KEY, email);
+    document.getElementById('email').value = email;
+
     if (data && data.session && data.user) {
       user = data.user;
       await ensureProfile(user, nick);
+      closeSignUpModal();
       await openApp();
     } else {
-      msg('Conta criada! Faça login.', true);
+      closeSignUpModal();
+      msg('Conta criada! Faça login com seu e-mail e senha.', true);
     }
   }
 
   async function handleLogout() {
+    localStorage.removeItem(SESSION_ONLY_KEY);
     try { if (sb) await sb.auth.signOut(); } catch (e) {}
     location.reload();
   }
 
   async function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('signup-modal').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
     document.getElementById('app-top-controls').classList.remove('hidden');
     document.getElementById('header-sector').classList.remove('hidden');
