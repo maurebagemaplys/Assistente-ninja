@@ -198,7 +198,7 @@
         <small id="user-email" style="color:var(--muted);"></small>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button id="audio-btn" onclick="enableAudio()">🔇 Som Desativado</button>
+        <button id="audio-btn" class="on" onclick="toggleAudioMute()">🔊 Som Ativo (Clique p/ Desativar)</button>
         <button class="sec" onclick="openSoundModal()" title="Escolher som de notificação personalizado">🎵 Som</button>
         <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
@@ -219,7 +219,7 @@
 
     <div class="info" id="status-box">
       <div id="status-banner">
-        ⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). Deixe esta aba aberta e clique em "Som Desativado" para ativar.
+        ⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). O som já inicia ativo — clique em "Som Ativo" apenas se quiser desativar.
       </div>
       <button id="min-banner-btn" class="min-btn" onclick="toggleBanner()" title="Minimizar/Expandir aviso">− Minimizar</button>
     </div>
@@ -331,7 +331,7 @@
   const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
   const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
   const ADMIN_EMAIL = 'diariogng1@gmail.com';
-  let sb = null, user = null, orders = [], profiles = {}, audioOn = false, ctx = null, bannerMinimized = false;
+  let sb = null, user = null, orders = [], profiles = {}, audioOn = true, ctx = null, bannerMinimized = false;
   let currentEditingId = null;
 
   let customAudioDataUrl = localStorage.getItem('ninja_custom_sound') || null;
@@ -354,6 +354,17 @@
     }
   }
   buildCustomAudioPlayer();
+
+  function unlockAudioContext() {
+    if (!audioOn) return;
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  document.addEventListener('pointerdown', unlockAudioContext, { passive: true });
+  document.addEventListener('keydown', unlockAudioContext, { passive: true });
 
   function ninjaPopup({ title, desc, type = 'alert', defaultValue = '', confirmText = 'Confirmar', danger = false }) {
     return new Promise((resolve) => {
@@ -491,7 +502,11 @@
   }
 
   function testCurrentSound() {
-    if (!audioOn) enableAudio(false);
+    if (!audioOn) {
+      audioOn = true;
+      updateAudioButtonUI();
+    }
+    unlockAudioContext();
     playSingleAlertSound();
   }
 
@@ -513,7 +528,7 @@
       btn.innerText = '+ Expandir';
     } else {
       box.classList.remove('minimized');
-      txt.innerHTML = '⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). Deixe esta aba aberta e clique em "Som Desativado" para ativar.';
+      txt.innerHTML = '⏰ <strong>Alarme Individual Ativo:</strong> Toca quando vence o tempo de cada cliente (apenas Seg a Sex, das 09h às 18h). O som já inicia ativo — clique em "Som Ativo" apenas se quiser desativar.';
       btn.innerText = '− Minimizar';
     }
   }
@@ -583,6 +598,9 @@
   async function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
+    audioOn = true;
+    updateAudioButtonUI();
+    unlockAudioContext();
     if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
     await load();
   }
@@ -623,11 +641,12 @@
     const targetId = document.getElementById('admin-user-filter').value;
     if (!targetId || targetId === 'ALL') return;
     const prof = profiles[targetId];
+    const currentNick = prof ? prof.apelido : '';
     const novoApelido = await ninjaPopup({
       title: '✏️ Alterar Apelido',
       desc: 'Digite o novo apelido que aparecerá para esta conta e no Painel Mestre:',
       type: 'prompt',
-      defaultValue: prof ? prof.apelido : '',
+      defaultValue: currentNick,
       confirmText: 'Salvar Apelido'
     });
     if (!novoApelido || !novoApelido.trim()) return;
@@ -906,27 +925,34 @@
     }).join('') : '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
   }
 
-  function enableAudio(playPreview = true) {
-    if (!audioOn) {
-      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
-      audioOn = true;
-      const b = document.getElementById('audio-btn');
+  function updateAudioButtonUI() {
+    const b = document.getElementById('audio-btn');
+    if (!b) return;
+    if (audioOn) {
       b.innerText = '🔊 Som Ativo';
       b.classList.add('on');
-      if (playPreview) playSingleAlertSound();
-    } else if (playPreview) {
-      audioOn = false;
-      stopAlarmRinging();
-      const b = document.getElementById('audio-btn');
+      b.classList.remove('sec');
+    } else {
       b.innerText = '🔇 Som Desativado';
       b.classList.remove('on');
+      b.classList.add('sec');
+    }
+  }
+
+  function toggleAudioMute() {
+    audioOn = !audioOn;
+    updateAudioButtonUI();
+    if (audioOn) {
+      unlockAudioContext();
+      playSingleAlertSound();
+    } else {
+      stopAlarmRinging();
     }
   }
 
   function playDefaultBeep() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const t = ctx.currentTime;
     const notes = [523.25, 659.25, 783.99];
     notes.forEach((freq, i) => {
@@ -941,6 +967,7 @@
   }
 
   function playSingleAlertSound() {
+    if (!audioOn) return;
     if (activeCustomAudioObj) {
       try {
         activeCustomAudioObj.currentTime = 0;
