@@ -596,9 +596,7 @@
 
   function copyQuickText(text) {
     navigator.clipboard?.writeText(text).catch(() => {});
-    ninjaPopup({ title: 'Copiado', desc: 'Mensagem pronta para colar no chat:
-
-' + text });
+    ninjaPopup({ title: 'Copiado', desc: 'Mensagem pronta para colar no chat:\n\n' + text });
   }
 
   function buildCustomAudioPlayer() {
