@@ -5,351 +5,196 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Assistente de Pedidos</title>
   <script>
-  const s = document.createElement('script');
-  s.src = ['https://cdn.jsdelivr', 'net/npm/@supabase/supabase-js@2'].join('.');
-  document.head.appendChild(s);
-</script>
+    const s = document.createElement('script');
+    s.src = ['https://cdn.jsdelivr', 'net/npm/@supabase/supabase-js@2'].join('.');
+    document.head.appendChild(s);
+  </script>
   <style>
-    :root {
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --pending-bg: #fef3c7;
-      --pending-text: #92400e;
-      --done-bg: #d1fae5;
-      --done-text: #065f46;
-      --danger: #ef4444;
-    }
-
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1000px; margin: 0 auto; }
-
-    /* Auth Screen */
-    .auth-box {
-      max-width: 400px; margin: 60px auto; background: var(--card);
-      padding: 24px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
-    }
-    .auth-box h2 { margin-top: 0; text-align: center; }
-
-    /* Inputs & Buttons */
-    input, textarea, select {
-      width: 100%; padding: 10px 12px; margin-bottom: 12px;
-      border: 1px solid var(--border); border-radius: 8px; font-size: 15px;
-    }
-    button {
-      background: var(--primary); color: white; border: none; padding: 10px 16px;
-      border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-    button:hover { background: var(--primary-hover); }
-    button.secondary { background: #e5e7eb; color: var(--text); }
-    button.secondary:hover { background: #d1d5db; }
-    button.danger { background: var(--danger); }
-    button.audio-on { background: #10b981; }
-
-    /* Header & Status Bar */
-    .header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; background: var(--card); padding: 16px; border-radius: 12px;
-      margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .status-bar {
-      font-size: 13px; color: var(--muted); background: #eff6ff;
-      padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid var(--primary);
-    }
-
-    /* Form Card */
-    .card {
-      background: var(--card); padding: 16px; border-radius: 12px;
-      margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .grid-form { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
-    @media (max-width: 600px) { .grid-form { grid-template-columns: 1fr; } }
-
-    /* Orders List / Table */
-    .order-item {
-      background: var(--card); padding: 16px; border-radius: 12px;
-      margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-      border-left: 5px solid #f59e0b;
-    }
-    .order-item.atendido { border-left-color: #10b981; opacity: 0.85; }
-    .order-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .order-title { font-weight: 700; font-size: 16px; }
-    .badge {
-      padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 600;
-    }
-    .badge.Pendente { background: var(--pending-bg); color: var(--pending-text); }
-    .badge.Atendido { background: var(--done-bg); color: var(--done-text); }
-    .order-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-    .order-actions button { padding: 8px 12px; font-size: 13px; }
+    * { box-sizing: border-box; font-family: sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #1f2937; padding: 16px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .box { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+    .auth-box { max-width: 400px; margin: 40px auto; }
+    input, textarea, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+    button { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    button.sec { background: #e5e7eb; color: #1f2937; }
+    button.del { background: #ef4444; }
+    button.on { background: #10b981; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .info { background: #eff6ff; padding: 10px; border-radius: 8px; font-size: 13px; border-left: 4px solid #2563eb; margin-bottom: 16px; }
+    .item { background: #fff; padding: 16px; border-radius: 12px; margin-bottom: 12px; border-left: 5px solid #f59e0b; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .item.done { border-left-color: #10b981; opacity: 0.85; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .Pendente { background: #fef3c7; color: #92400e; }
+    .Atendido { background: #d1fae5; color: #065f46; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-
 <div class="container">
-  <!-- TELA DE LOGIN -->
-  <div id="auth-screen" class="auth-box">
-    <h2>Assistente de Pedidos</h2>
-    <p style="text-align:center; color:var(--muted); font-size:14px;">Entre ou crie sua conta individual</p>
-    <input type="email" id="email" placeholder="Seu e-mail" required>
-    <input type="password" id="password" placeholder="Sua senha (mín. 6 dígitos)" required>
+  <div id="auth-screen" class="box auth-box">
+    <h2 style="text-align:center; margin-top:0;">Assistente de Pedidos</h2>
+    <input type="email" id="email" placeholder="Seu e-mail">
+    <input type="password" id="password" placeholder="Sua senha (mín. 6 dígitos)">
     <button style="width:100%; margin-bottom:8px;" onclick="handleLogin()">Entrar</button>
-    <button class="secondary" style="width:100%;" onclick="handleSignUp()">Criar Nova Conta</button>
-    <p id="auth-msg" style="color:red; font-size:13px; text-align:center; margin-top:10px;"></p>
+    <button class="sec" style="width:100%;" onclick="handleSignUp()">Criar Nova Conta</button>
+    <p id="msg" style="text-align:center; font-size:13px; margin-top:10px; color:#ef4444;"></p>
   </div>
 
-  <!-- TELA PRINCIPAL -->
   <div id="app-screen" class="hidden">
-    <div class="header">
-      <div>
-        <strong style="font-size:18px;">Meus Atendimentos</strong><br>
-        <small id="user-email" style="color:var(--muted);"></small>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="audio-btn" onclick="enableAudio()">🔇 Ativar Alarme Sonoro</button>
-        <button class="secondary" onclick="handleLogout()">Sair</button>
+    <div class="box header">
+      <div><strong style="font-size:18px;">Meus Atendimentos</strong><br><small id="user-email"></small></div>
+      <div style="display:flex; gap:8px;">
+        <button id="audio-btn" onclick="enableAudio()">🔇 Ativar Som</button>
+        <button class="sec" onclick="handleLogout()">Sair</button>
       </div>
     </div>
 
-    <div class="status-bar" id="alarm-status">
-      ⏰ <strong>Alarme Inteligente:</strong> Toca automaticamente a cada 15 min (Seg a Sex, das 09h às 18h) se houver pedidos pendentes. Clique em "Ativar Alarme Sonoro" acima para liberar o áudio.
-    </div>
+    <div class="info">⏰ <strong>Alarme:</strong> Toca a cada 15 min (Seg a Sex, 09h às 18h) se houver pedidos pendentes.</div>
 
-    <!-- NOVO PEDIDO -->
-    <div class="card">
-      <h3 style="margin-top:0; font-size:16px;">+ Adicionar Novo Pedido</h3>
-      <div class="grid-form">
-        <input type="text" id="new-numero" placeholder="Nº do Pedido (ex: #1042)">
-        <input type="text" id="new-cliente" placeholder="Nome do Cliente">
-      </div>
-      <textarea id="new-anotacoes" rows="2" placeholder="Anotações (o que já foi feito ou combinado com o cliente...)"></textarea>
+    <div class="box">
+      <h3 style="margin-top:0; font-size:16px;">+ Novo Pedido</h3>
+      <input type="text" id="new-num" placeholder="Nº do Pedido (ex: #1042)">
+      <input type="text" id="new-cli" placeholder="Nome do Cliente">
+      <textarea id="new-note" rows="2" placeholder="Anotações sobre o atendimento..."></textarea>
       <button onclick="addOrder()">Salvar Pedido</button>
     </div>
 
-    <!-- FILTRO -->
-    <div style="display:flex; gap:10px; margin-bottom:12px;">
-      <input type="text" id="search-input" placeholder="🔍 Buscar por cliente ou nº do pedido..." onkeyup="renderOrders()" style="margin-bottom:0;">
-      <select id="filter-status" onchange="renderOrders()" style="width:160px; margin-bottom:0;">
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="search" placeholder="🔍 Buscar pedido ou cliente..." onkeyup="render()" style="margin:0;">
+      <select id="filter" onchange="render()" style="width:140px; margin:0;">
         <option value="Todos">Todos</option>
         <option value="Pendente">Pendentes</option>
         <option value="Atendido">Atendidos</option>
       </select>
     </div>
 
-    <!-- LISTA DE PEDIDOS -->
-    <div id="orders-list">Carregando pedidos...</div>
+    <div id="list">Carregando...</div>
   </div>
 </div>
-
 <script>
-  const SUPABASE_URL = 'https://jshdpdrhdzvtxpkpcags.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
-  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
+  const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
+  let sb = null, user = null, orders = [], audioOn = false, ctx = null;
 
-  let currentUser = null;
-  let orders = [];
-  let audioEnabled = false;
-  let audioCtx = null;
+  function msg(t, ok = false) {
+    const el = document.getElementById('msg');
+    el.style.color = ok ? '#10b981' : '#ef4444';
+    el.innerText = t;
+  }
 
-  // --- AUTENTICAÇÃO ---
-  async function checkUser() {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    if (session) {
-      currentUser = session.user;
-      showApp();
-    }
+  function start() {
+    if (window.supabase) {
+      sb = window.supabase.createClient(URL_SB, KEY_SB);
+      sb.auth.getSession().then(({ data }) => { if (data.session) { user = data.session.user; openApp(); } });
+    } else { setTimeout(start, 200); }
   }
 
   async function handleLogin() {
-    const email = document.getElementById('email').value;
+    if (!sb) return msg('Carregando servidor, tente em 2 segundos...');
+    msg('Entrando...', true);
+    const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) {
-      document.getElementById('auth-msg').innerText = 'Erro: ' + error.message;
-    } else {
-      currentUser = data.user;
-      showApp();
-    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return msg('Erro: ' + error.message);
+    user = data.user; openApp();
   }
 
   async function handleSignUp() {
-    const email = document.getElementById('email').value;
+    if (!sb) return msg('Carregando servidor, tente em 2 segundos...');
+    msg('Criando conta...', true);
+    const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
-    const { data, error } = await supabaseClient.auth.signUp({ email, password });
-    if (error) {
-      document.getElementById('auth-msg').innerText = 'Erro: ' + error.message;
-    } else {
-      document.getElementById('auth-msg').style.color = 'green';
-      document.getElementById('auth-msg').innerText = 'Conta criada! Se não entrar automático, clique em Entrar.';
-      if (data.session) {
-        currentUser = data.user;
-        showApp();
-      }
-    }
+    if (!email || password.length < 6) return msg('Use e-mail válido e senha com 6+ dígitos.');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return msg('Erro: ' + error.message);
+    if (data.session) { user = data.user; openApp(); }
+    else { msg('Conta criada! Agora clique em Entrar.', true); }
   }
 
-  async function handleLogout() {
-    await supabaseClient.auth.signOut();
-    location.reload();
-  }
+  async function handleLogout() { await sb.auth.signOut(); location.reload(); }
 
-  function showApp() {
+  function openApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
-    document.getElementById('user-email').innerText = currentUser.email;
-    loadOrders();
+    document.getElementById('user-email').innerText = user.email;
+    load();
   }
 
-  // --- BANCO DE DADOS ---
-  async function loadOrders() {
-    const { data, error } = await supabaseClient
-      .from('pedidos')
-      .select('*')
-      .order('criado_em', { ascending: false });
-
-    if (!error) {
-      orders = data;
-      renderOrders();
-    }
+  async function load() {
+    const { data } = await sb.from('pedidos').select('*').order('criado_em', { ascending: false });
+    if (data) { orders = data; render(); }
   }
 
   async function addOrder() {
-    const numero = document.getElementById('new-numero').value.trim();
-    const cliente = document.getElementById('new-cliente').value.trim();
-    const anotacoes = document.getElementById('new-anotacoes').value.trim();
-
-    if (!numero || !cliente) return alert('Preencha o número do pedido e o nome do cliente.');
-
-    const { error } = await supabaseClient.from('pedidos').insert([{
-      user_id: currentUser.id,
-      numero_pedido: numero,
-      nome_cliente: cliente,
-      anotacoes: anotacoes,
-      status: 'Pendente'
-    }]);
-
-    if (!error) {
-      document.getElementById('new-numero').value = '';
-      document.getElementById('new-cliente').value = '';
-      document.getElementById('new-anotacoes').value = '';
-      loadOrders();
-    } else {
-      alert('Erro ao salvar: ' + error.message);
-    }
+    const num = document.getElementById('new-num').value.trim();
+    const cli = document.getElementById('new-cli').value.trim();
+    const note = document.getElementById('new-note').value.trim();
+    if (!num || !cli) return alert('Preencha número e cliente.');
+    await sb.from('pedidos').insert([{ user_id: user.id, numero_pedido: num, nome_cliente: cli, anotacoes: note, status: 'Pendente' }]);
+    document.getElementById('new-num').value = ''; document.getElementById('new-cli').value = ''; document.getElementById('new-note').value = '';
+    load();
   }
 
-  async function toggleStatus(id, currentStatus) {
-    const newStatus = currentStatus === 'Pendente' ? 'Atendido' : 'Pendente';
-    await supabaseClient.from('pedidos').update({ status: newStatus }).eq('id', id);
-    loadOrders();
+  async function toggle(id, st) {
+    await sb.from('pedidos').update({ status: st === 'Pendente' ? 'Atendido' : 'Pendente' }).eq('id', id);
+    load();
   }
 
-  async function saveNotes(id) {
-    const text = document.getElementById('note-' + id).value;
-    const { error } = await supabaseClient.from('pedidos').update({ anotacoes: text }).eq('id', id);
-    if (!error) {
-      const btn = document.getElementById('btn-note-' + id);
-      btn.innerText = '✅ Salvo!';
-      setTimeout(() => btn.innerText = 'Salvar Anotação', 1500);
-      loadOrders();
-    }
+  async function saveNote(id) {
+    await sb.from('pedidos').update({ anotacoes: document.getElementById('n-' + id).value }).eq('id', id);
+    alert('Anotação salva!'); load();
   }
 
-  async function deleteOrder(id) {
-    if (confirm('Deseja realmente excluir este pedido?')) {
-      await supabaseClient.from('pedidos').delete().eq('id', id);
-            loadOrders();
-    }
+  async function del(id) {
+    if (confirm('Excluir pedido?')) { await sb.from('pedidos').delete().eq('id', id); load(); }
   }
 
-  function renderOrders() {
-    const search = document.getElementById('search-input').value.toLowerCase();
-    const filter = document.getElementById('filter-status').value;
-    const container = document.getElementById('orders-list');
-
-    const filtered = orders.filter(o => {
-      const matchSearch = o.nome_cliente.toLowerCase().includes(search) || o.numero_pedido.toLowerCase().includes(search);
-      const matchStatus = filter === 'Todos' || o.status === filter;
-      return matchSearch && matchStatus;
-    });
-
-    if (filtered.length === 0) {
-      container.innerHTML = '<p style="text-align:center; color:var(--muted);">Nenhum pedido encontrado.</p>';
-      return;
-    }
-
-    container.innerHTML = filtered.map(o => `
-      <div class="order-item ${o.status === 'Atendido' ? 'atendido' : ''}">
-        <div class="order-top">
-          <div class="order-title">#${o.numero_pedido} — ${o.nome_cliente}</div>
-          <span class="badge ${o.status}">${o.status}</span>
+  function render() {
+    const q = document.getElementById('search').value.toLowerCase();
+    const f = document.getElementById('filter').value;
+    const list = orders.filter(o => (o.nome_cliente.toLowerCase().includes(q) || o.numero_pedido.toLowerCase().includes(q)) && (f === 'Todos' || o.status === f));
+    document.getElementById('list').innerHTML = list.length ? list.map(o => `
+      <div class="item ${o.status === 'Atendido' ? 'done' : ''}">
+        <div class="top"><strong>#${o.numero_pedido} - ${o.nome_cliente}</strong><span class="badge ${o.status}">${o.status}</span></div>
+        <textarea id="n-${o.id}" rows="2">${o.anotacoes || ''}</textarea>
+        <div class="actions">
+          <button class="sec" onclick="saveNote('${o.id}')">Salvar Nota</button>
+          <button onclick="toggle('${o.id}', '${o.status}')">${o.status === 'Pendente' ? 'Atendido ✅' : 'Pendente ⏳'}</button>
+          <button class="del" onclick="del('${o.id}')">Excluir</button>
         </div>
-        <textarea id="note-${o.id}" rows="2" placeholder="Sem anotações...">${o.anotacoes || ''}</textarea>
-        <div class="order-actions">
-          <button id="btn-note-${o.id}" class="secondary" onclick="saveNotes('${o.id}')">Salvar Anotação</button>
-          <button onclick="toggleStatus('${o.id}', '${o.status}')">
-            Marcar como ${o.status === 'Pendente' ? 'Atendido ✅' : 'Pendente ⏳'}
-          </button>
-          <button class="danger" onclick="deleteOrder('${o.id}')">Excluir</button>
-        </div>
-      </div>
-    `).join('');
+      </div>`).join('') : '<p style="text-align:center; color:#6b7280;">Nenhum pedido.</p>';
   }
 
   function enableAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    audioEnabled = true;
-    const btn = document.getElementById('audio-btn');
-    btn.innerText = '🔊 Alarme Ativado';
-    btn.classList.add('audio-on');
-    playBeep();
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    audioOn = true;
+    const b = document.getElementById('audio-btn'); b.innerText = '🔊 Som Ativo'; b.classList.add('on');
+    beep();
   }
 
-  function playBeep() {
-    if (!audioEnabled || !audioCtx) return;
-    const now = audioCtx.currentTime;
-    [0, 0.25].forEach(delay => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, now + delay);
-      gain.gain.setValueAtTime(0.3, now + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.2);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + delay);
-      osc.stop(now + delay + 0.2);
+  function beep() {
+    if (!audioOn || !ctx) return;
+    const t = ctx.currentTime;
+    [0, 0.25].forEach(d => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(587.33, t + d);
+      g.gain.setValueAtTime(0.3, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.2);
+      o.connect(g); g.connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.2);
     });
   }
 
-  function checkAndTriggerAlarm() {
-    const now = new Date();
-    const day = now.getDay();
-    const hour = now.getHours();
-    const isWeekday = day >= 1 && day <= 5;
-    const isBusinessHours = hour >= 9 && hour < 18;
-    const hasPending = orders.some(o => o.status === 'Pendente');
+  const w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(1), 900000)`], { type: 'application/javascript' })));
+  w.onmessage = () => {
+    const d = new Date(), day = d.getDay(), h = d.getHours();
+    if (day >= 1 && day <= 5 && h >= 9 && h < 18 && orders.some(o => o.status === 'Pendente')) { beep(); document.title = '⚠️ PENDENTE!'; }
+    else { document.title = 'Assistente de Pedidos'; }
+  };
 
-    if (isWeekday && isBusinessHours && hasPending) {
-      playBeep();
-      document.title = '⚠️ PEDIDOS PENDENTES!';
-    } else {
-      document.title = 'Assistente de Pedidos';
-    }
-  }
-
-  const workerCode = `setInterval(() => { postMessage('tick'); }, 900000);`;
-  const blob = new Blob([workerCode], { type: 'application/javascript' });
-  const worker = new Worker(URL.createObjectURL(blob));
-  worker.onmessage = function() { checkAndTriggerAlarm(); };
-
-  checkUser();
+  start();
 </script>
 </body>
 </html>
