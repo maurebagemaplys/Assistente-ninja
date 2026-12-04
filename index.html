@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Setup Ninja — Pedidos</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <title>Setup Ninja • Atendimento</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -399,10 +400,99 @@
       pointer-events: none;
       user-select: none;
     }
+  
+    .view-toggle {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+
+    .kanban-board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(210px, 1fr));
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      align-items: start;
+    }
+
+    .kanban-col {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 240px;
+    }
+
+    .kanban-col.drag-over {
+      border-color: var(--accent);
+      background: rgba(249, 115, 22, 0.06);
+    }
+
+    .kanban-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .kanban-card {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: grab;
+      transition: border-color 0.12s, transform 0.12s;
+    }
+
+    .kanban-card:active { cursor: grabbing; }
+    .kanban-card:hover { border-color: rgba(249, 115, 22, 0.5); }
+    .kanban-card.overdue { border-left: 3px solid #ef4444; }
+    .kanban-card.done { border-left: 3px solid #10b981; }
+    .kanban-card.closed { opacity: 0.65; }
+
+    .kanban-card-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .kanban-card-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+    .kanban-card-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: pre-line;
+    }
+    .kanban-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .ninja-ai-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      background: rgba(249, 115, 22, 0.06);
+    }
+
+    .ninja-ai-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ninja-ai-output {
+      font-size: 12.5px;
+      white-space: pre-line;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
   </style>
 </head>
 <body>
-  <div class="version-badge">beta 1.5.5 • 03/12/2026 15:37</div>
+  <div class="version-badge">beta 1.5.6 • 04/12/2026 09:41</div>
 <div class="wrap">
   <div class="topbar">
     <div class="brand">
@@ -479,9 +569,15 @@
       </div>
 
       <div class="nav-row">
-        <div class="tabs">
-          <button type="button" id="tab-pos" class="tab active" onclick="switchTab('pos')">Pós-Venda</button>
-          <button type="button" id="tab-pre" class="tab" onclick="switchTab('pre')">Pré-Venda</button>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="tabs">
+            <button type="button" id="tab-pos" class="tab active" onclick="switchTab('pos')">Pós-Venda</button>
+            <button type="button" id="tab-pre" class="tab" onclick="switchTab('pre')">Pré-Venda</button>
+          </div>
+          <div class="view-toggle">
+            <button type="button" id="view-list-btn" class="tab active" onclick="setViewMode('list')">Lista</button>
+            <button type="button" id="view-kanban-btn" class="tab" onclick="setViewMode('kanban')">Kanban</button>
+          </div>
         </div>
         <div class="filters">
           <input type="text" id="search" placeholder="Buscar pedido, NF, chat..." onkeyup="render()">
@@ -618,7 +714,15 @@
       <span class="user-sub">Anotações e histórico</span>
       <button type="button" id="add-timestamp-btn" class="btn-ghost btn-sm" onclick="appendNoteTimestamp()">+ Carimbar horário</button>
     </div>
-    <textarea id="edit-note" rows="7" placeholder="Observações..."></textarea>
+    <textarea id="edit-note" rows="6" placeholder="Observações..."></textarea>
+    <div id="ninja-ai-panel" class="ninja-ai-box">
+      <div class="ninja-ai-actions">
+        <button type="button" class="btn-ghost btn-sm" onclick="runNinjaAi('organize')">✨ Ninja AI: Organizar</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="runNinjaAi('summary')">📝 Resumir</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="runNinjaAi('pending')">⏰ Sugerir lembrete</button>
+      </div>
+      <div id="ninja-ai-result" class="ninja-ai-output user-sub">Clique em uma ação do Ninja AI para estruturar a anotação ou sugerir horário.</div>
+    </div>
     <div class="modal-foot">
       <button type="button" class="btn-ghost" onclick="closeEditOrderModal()">Fechar</button>
       <button type="button" id="edit-save-btn" class="btn-primary" onclick="saveModalDetails()">Salvar</button>
@@ -1800,7 +1904,7 @@
         startAlarmRinging(names, [], due);
       }
     } else if (!isAlarmRinging) {
-      document.title = 'Setup Ninja — Pedidos';
+      document.title = 'Setup Ninja • Atendimento';
     }
 
     scheduleExactNextAlarm();
@@ -2014,6 +2118,244 @@
     }
     updateNotifButtonUI();
   }
+
+  const KANBAN_COL_KEY = 'ninja_kanban_cols_v1';
+  const VIEW_MODE_KEY = 'ninja_view_mode_v1';
+  const KANBAN_COLUMNS = [
+    { id: 'novos', label: 'Novos' },
+    { id: 'andamento', label: 'Em andamento' },
+    { id: 'aguardando', label: 'Aguardando' },
+    { id: 'hoje', label: 'Resolver hoje' },
+    { id: 'concluidos', label: 'Concluídos' }
+  ];
+
+  let kanbanCols = JSON.parse(localStorage.getItem(KANBAN_COL_KEY) || '{}');
+  let viewMode = localStorage.getItem(VIEW_MODE_KEY) || 'list';
+
+  function saveKanbanCols() {
+    localStorage.setItem(KANBAN_COL_KEY, JSON.stringify(kanbanCols));
+  }
+
+  function getDefaultKanbanCol(o) {
+    if (o.status === 'Finalizado' || o.status === 'Finalizada' || o.status === 'Atendido') {
+      return 'concluidos';
+    }
+    if (o.proximo_alarme && new Date(o.proximo_alarme).getTime() <= Date.now()) {
+      return 'hoje';
+    }
+    const note = (o.anotacoes || '').toLowerCase();
+    if (note.includes('aguard') || note.includes('transportadora') || note.includes('cliente')) {
+      return 'aguardando';
+    }
+    return 'novos';
+  }
+
+  function getItemKanbanCol(o) {
+    const saved = kanbanCols[String(o.id)];
+    if (saved && KANBAN_COLUMNS.some(c => c.id === saved)) {
+      if ((o.status === 'Finalizado' || o.status === 'Finalizada') && saved !== 'concluidos') {
+        return 'concluidos';
+      }
+      return saved;
+    }
+    return getDefaultKanbanCol(o);
+  }
+
+  function setViewMode(mode) {
+    viewMode = mode === 'kanban' ? 'kanban' : 'list';
+    localStorage.setItem(VIEW_MODE_KEY, viewMode);
+    document.getElementById('view-list-btn')?.classList.toggle('active', viewMode === 'list');
+    document.getElementById('view-kanban-btn')?.classList.toggle('active', viewMode === 'kanban');
+    render();
+  }
+
+  async function moveItemToKanbanCol(id, colId, isPre = false) {
+    if (!KANBAN_COLUMNS.some(c => c.id === colId)) return;
+    kanbanCols[String(id)] = colId;
+    saveKanbanCols();
+
+    if (colId === 'concluidos') {
+      if (isPre) {
+        const item = localPreSales.find(p => String(p.id) === String(id));
+        if (item) {
+          item.status = 'Finalizada';
+          item.proximo_alarme = null;
+          savePreSales();
+        }
+      } else {
+        const item = orders.find(o => String(o.id) === String(id));
+        if (item && item.status !== 'Finalizado') {
+          await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
+          await load();
+          return;
+        }
+      }
+    } else {
+      if (isPre) {
+        const item = localPreSales.find(p => String(p.id) === String(id));
+        if (item && item.status === 'Finalizada') {
+          item.status = 'Pendente';
+          savePreSales();
+        }
+      } else {
+        const item = orders.find(o => String(o.id) === String(id));
+        if (item && item.status === 'Finalizado') {
+          await sb.from('pedidos').update({ status: 'Pendente' }).eq('id', id);
+          await load();
+          return;
+        }
+      }
+    }
+    render();
+  }
+
+  function renderKanban(list) {
+    const grouped = {};
+    KANBAN_COLUMNS.forEach(c => { grouped[c.id] = []; });
+
+    list.forEach(o => {
+      const col = getItemKanbanCol(o);
+      grouped[col].push(o);
+    });
+
+    return `<div class="kanban-board">` + KANBAN_COLUMNS.map(col => {
+      const items = grouped[col.id] || [];
+      const cardsHtml = items.map(o => {
+        const isPre = currentTab === 'pre' || !!o._isPre;
+        const meta = getItemMeta(o.id);
+        const timeInfo = o.status === 'Pendente' ? formatTimeLeft(o.proximo_alarme) : { text: '', late: false };
+        const heading = isPre ? 'Pré-Venda' : `#${o.numero_pedido} · ${o.nome_cliente}`;
+        const cardClass = (o.status === 'Finalizado' || o.status === 'Finalizada') ? 'closed'
+          : (o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : ''));
+        return `
+          <div class="kanban-card ${cardClass}" draggable="true"
+            ondragstart="event.dataTransfer.setData('text/plain', JSON.stringify({ id: '${o.id}', isPre: ${isPre} }))"
+            onclick="openEditOrderModal('${o.id}')">
+            <div class="kanban-card-title">${heading}</div>
+            <div class="kanban-card-meta">
+              <span class="meta-tag channel">${meta.canal || 'ManyChat'}</span>
+              ${o.status === 'Pendente' ? `<span class="meta-tag ${timeInfo.late ? 'alert' : ''}">${timeInfo.text}</span>` : `<span class="status-text ${o.status}">${o.status}</span>`}
+            </div>
+            ${o.anotacoes && o.anotacoes.trim() ? `<div class="kanban-card-note">${o.anotacoes}</div>` : ''}
+            <div class="kanban-card-foot" onclick="event.stopPropagation()">
+              <span class="user-sub">${meta.ref || ''}</span>
+              <button type="button" class="btn-ghost btn-sm" onclick="openEditOrderModal('${o.id}', true)">Editar</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="kanban-col"
+          ondragover="event.preventDefault(); this.classList.add('drag-over');"
+          ondragleave="this.classList.remove('drag-over');"
+          ondrop="event.preventDefault(); this.classList.remove('drag-over'); try { const d = JSON.parse(event.dataTransfer.getData('text/plain')); if (d && d.id) moveItemToKanbanCol(d.id, '${col.id}', !!d.isPre); } catch(_){}">
+          <div class="kanban-col-head">
+            <span>${col.label}</span>
+            <span class="meta-tag">${items.length}</span>
+          </div>
+          ${cardsHtml || '<div class="user-sub" style="text-align:center; padding:18px 6px;">Solte cards aqui</div>'}
+        </div>`;
+    }).join('') + `</div>`;
+  }
+
+  function runNinjaAi(mode) {
+    const noteEl = document.getElementById('edit-note');
+    const outEl = document.getElementById('ninja-ai-result');
+    if (!noteEl || !outEl) return;
+    const raw = (noteEl.value || '').trim();
+    if (!raw) {
+      outEl.innerText = 'Escreva uma anotação primeiro para o Ninja AI analisar.';
+      return;
+    }
+
+    const lower = raw.toLowerCase();
+    const sentences = raw.split(/[.!?
+]+/).map(s => s.trim()).filter(Boolean);
+
+    if (mode === 'summary') {
+      const top = sentences.slice(0, 2).join('. ');
+      outEl.innerText = `Resumo: ${top}${top.endsWith('.') ? '' : '.'}`;
+      return;
+    }
+
+    if (mode === 'pending') {
+      let suggestedMin = 30;
+      let label = 'daqui a 30 minutos';
+      if (lower.includes('amanhã') || lower.includes('amanha')) {
+        suggestedMin = 1440;
+        label = 'amanhã (24h / horário comercial)';
+      } else if (lower.includes('hoje')) {
+        suggestedMin = 60;
+        label = 'daqui a 1 hora';
+      } else if (lower.includes('rastreio') || lower.includes('transportadora') || lower.includes('bling')) {
+        suggestedMin = 45;
+        label = 'daqui a 45 minutos';
+      }
+      outEl.innerText = `Sugestão de lembrete: ${label} (+${suggestedMin} min). Se quiser aplicar no novo pedido, use ${suggestedMin} min.`;
+      return;
+    }
+
+    const problema = sentences[0] || raw;
+    let situacao = 'Em acompanhamento no atendimento';
+    if (lower.includes('transportadora') || lower.includes('rastreio') || lower.includes('envio')) {
+      situacao = 'Aguardando atualização logística / rastreio';
+    } else if (lower.includes('cliente') || lower.includes('aguard')) {
+      situacao = 'Aguardando retorno do cliente';
+    } else if (lower.includes('resolv') || lower.includes('finaliz') || lower.includes('conclu')) {
+      situacao = 'Resolvido / concluído';
+    }
+
+    let proximaAcao = 'Retornar contato e confirmar resolução com o cliente';
+    if (lower.includes('amanhã') || lower.includes('amanha')) {
+      proximaAcao = 'Cobrar retorno / atualizar status amanhã';
+    } else if (lower.includes('rastreio')) {
+      proximaAcao = 'Enviar código de rastreio assim que disponível';
+    }
+
+    const estruturado = [
+      `• Problema: ${problema}`,
+      `• Situação: ${situacao}`,
+      `• Próxima ação: ${proximaAcao}`
+    ].join('
+');
+
+    outEl.innerText = estruturado;
+    if (!noteEl.disabled && !raw.startsWith('• Problema:')) {
+      noteEl.value = estruturado + '
+
+' + raw;
+    }
+  }
+
+  const _origRender = render;
+  render = function() {
+    if (viewMode === 'kanban') {
+      const q = document.getElementById('search').value.toLowerCase();
+      const ch = document.getElementById('channel-filter').value;
+      const f = document.getElementById('filter').value;
+      const ownerFilter = isAdmin() ? document.getElementById('admin-user-filter').value : 'ALL';
+      const sourceList = getAllItemsForCurrentTab();
+      const list = sourceList.filter(o => {
+        const meta = getItemMeta(o.id);
+        const txtMatch = !q || (o.nome_cliente || '').toLowerCase().includes(q) ||
+          (o.numero_pedido || '').toLowerCase().includes(q) || (o.anotacoes || '').toLowerCase().includes(q) ||
+          (meta.ref || '').toLowerCase().includes(q);
+        const chMatch = ch === 'ALL' || meta.canal === ch;
+        const ownerMatch = ownerFilter === 'ALL' || o.user_id === ownerFilter;
+        let stMatch = true;
+        if (f === 'Ativos') stMatch = (o.status === 'Pendente' || o.status === 'Atendido');
+        else if (f !== 'Todos') stMatch = (o.status === f);
+        return txtMatch && chMatch && ownerMatch && stMatch;
+      });
+      document.getElementById('list').innerHTML = list.length ? renderKanban(list) : '<div class="empty">Nenhum registro por aqui.</div>';
+      updateStatsBar(list);
+      return;
+    }
+    _origRender();
+  };
+
+  document.getElementById('view-list-btn')?.classList.toggle('active', viewMode === 'list');
+  document.getElementById('view-kanban-btn')?.classList.toggle('active', viewMode === 'kanban');
 
   renderCustomQuickReplies();
 
