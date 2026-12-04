@@ -472,7 +472,7 @@
     }
 
     .ninja-ai-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
-    .ninja-ai-output { font-size: 12px; white-space: pre-line; line-height: 1.45; }
+
 
     /* Modals & Alarm */
     .snooze-row { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
@@ -500,6 +500,20 @@
     }
 
     .modal-box.wide { max-width: 560px; }
+    .modal-box.detail-wide {
+      max-width: 780px;
+      width: min(94vw, 780px);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .detail-note-textarea {
+      min-height: 220px;
+      height: 240px;
+      font-size: 14px;
+      line-height: 1.55;
+      padding: 12px 14px;
+    }
+    .ninja-ai-output { font-size: 13px; white-space: pre-line; line-height: 1.5; }
     .modal-box.ring { max-width: 420px; text-align: center; border-color: #ef4444; }
 
     .modal-top {
@@ -768,7 +782,7 @@
 
   <!-- Detalhes / Edição -->
   <div id="edit-order-modal" class="modal-bg hidden" onclick="if(event.target===this) closeEditOrderModal()">
-    <div class="modal-box wide">
+    <div class="modal-box wide detail-wide">
       <div class="modal-top">
         <h3 id="edit-modal-title">Detalhes</h3>
         <button type="button" class="btn-ghost btn-sm" onclick="closeEditOrderModal()">✕</button>
@@ -795,7 +809,7 @@
         <span class="user-sub">Anotações e histórico</span>
         <button type="button" id="add-timestamp-btn" class="btn-ghost btn-sm" onclick="appendNoteTimestamp()">+ Carimbar horário</button>
       </div>
-      <textarea id="edit-note" rows="6" placeholder="Observações..."></textarea>
+      <textarea id="edit-note" class="detail-note-textarea" rows="9" placeholder="Observações..."></textarea>
       <div id="ninja-ai-panel" class="ninja-ai-box">
         <div class="ninja-ai-actions">
           <button type="button" class="btn-ghost btn-sm" onclick="runNinjaAi('organize')">✨ Ninja AI: Organizar</button>
