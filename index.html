@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" href="logo.png">
-  <title>Setup Ninja • Atendimento</title>
+  <title>Assistente Ninja • Atendimento</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -400,7 +400,7 @@
       pointer-events: none;
       user-select: none;
     }
-  
+
     .view-toggle {
       display: inline-flex;
       background: var(--surface-2);
@@ -488,7 +488,6 @@
       line-height: 1.45;
       color: var(--text);
     }
-
   </style>
 </head>
 <body>
@@ -786,9 +785,9 @@
   let customAudioName = localStorage.getItem('ninja_custom_sound_name') || 'Padrão';
   let alarmLoopInterval = null, activeCustomAudioObj = null, isAlarmRinging = false, activePopupWin = null;
   let triggeredAlarmIds = new Set();
-  let stoppedAlarmTracking = {}; // { [id]: { stoppedAt: ms, baseAlarmIso: string, reminded: boolean } }
+  let stoppedAlarmTracking = {};
   let lastDueItems = [];
-  const FORGOT_REMINDER_MS = 18 * 60000; // 18 minutos (entre 15 e 20 min) após parar o alarme sem atender
+  const FORGOT_REMINDER_MS = 18 * 60000;
 
   function saveExtraMeta() { localStorage.setItem(META_CACHE_KEY, JSON.stringify(extraMeta)); }
   function getItemMeta(id) { return extraMeta[String(id)] || { canal: 'ManyChat', ref: '' }; }
@@ -1809,7 +1808,6 @@
             reminded: false
           };
         } else {
-          // Já teve o segundo alarme por esquecimento e foi parado novamente
           stoppedAlarmTracking[key].reminded = true;
         }
       }
@@ -2269,8 +2267,7 @@
     }
 
     const lower = raw.toLowerCase();
-    const sentences = raw.split(/[.!?
-]+/).map(s => s.trim()).filter(Boolean);
+    const sentences = raw.split(/[.!?\n]+/).map(s => s.trim()).filter(Boolean);
 
     if (mode === 'summary') {
       const top = sentences.slice(0, 2).join('. ');
@@ -2316,14 +2313,11 @@
       `• Problema: ${problema}`,
       `• Situação: ${situacao}`,
       `• Próxima ação: ${proximaAcao}`
-    ].join('
-');
+    ].join('\n');
 
     outEl.innerText = estruturado;
     if (!noteEl.disabled && !raw.startsWith('• Problema:')) {
-      noteEl.value = estruturado + '
-
-' + raw;
+      noteEl.value = estruturado + '\n\n' + raw;
     }
   }
 
