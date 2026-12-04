@@ -573,7 +573,7 @@
     <div class="auth-card">
       <div class="auth-brand">
         <img src="logo.png" alt="Setup Ninja">
-        <span class="version-badge">beta 1.5.6</span>
+        <span class="version-badge">Alpha 2.0.0</span>
       </div>
       <h2>Entrar no atendimento</h2>
       <input type="email" id="email" placeholder="E-mail" autocomplete="email">
@@ -612,7 +612,7 @@
       <div class="side-top">
         <div class="side-brand">
           <img src="logo.png" alt="Setup Ninja">
-          <span class="version-badge">beta 1.5.6</span>
+          <span class="version-badge">Alpha 2.0.0</span>
         </div>
 
         <div>
@@ -830,11 +830,26 @@
   <div id="sound-modal" class="modal-bg hidden" onclick="if(event.target===this) closeSoundModal()">
     <div class="modal-box">
       <div class="modal-top">
-        <h3>Som do alarme</h3>
+        <h3>Som e Volume do alarme</h3>
         <button type="button" class="btn-ghost btn-sm" onclick="closeSoundModal()">✕</button>
       </div>
       <div class="user-sub" style="margin-bottom:10px;">Atual: <strong id="current-sound-name" style="color:var(--text);">Padrão</strong></div>
       <input type="file" id="sound-file-input" accept="audio/*" onchange="handleSoundFileSelect(event)">
+
+      <div style="margin:12px 0; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--surface-2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:12.5px; font-weight:600;">Volume da notificação</span>
+          <span id="volume-label" class="pill">100%</span>
+        </div>
+        <input type="range" id="alarm-volume-slider" min="0" max="100" step="5" value="100" oninput="onVolumeSliderChange(this.value)" style="margin-bottom:10px; accent-color:var(--accent); cursor:pointer;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span class="user-sub">Sem fone de ouvido?</span>
+          <button type="button" id="boost-btn" class="btn-ghost btn-sm" onclick="toggleAudioBoost()">🔊 Modo Alto (250%): OFF</button>
+        </div>
+      </div>
+
+      <div id="sound-sync-status" class="user-sub" style="margin-bottom:8px;">Sincronizado na conta para abrir em outras abas/navegadores.</div>
+
       <div class="modal-foot" style="justify-content:space-between;">
         <button type="button" class="btn-ghost btn-sm" onclick="testCurrentSound()">Testar</button>
         <div style="display:flex; gap:6px;">
@@ -887,6 +902,9 @@
 
     let customAudioDataUrl = localStorage.getItem('ninja_custom_sound') || null;
     let customAudioName = localStorage.getItem('ninja_custom_sound_name') || 'Padrão';
+    let alarmVolume = Math.min(1, Math.max(0, parseFloat(localStorage.getItem('ninja_alarm_volume') ?? '1')));
+    let alarmBoost = localStorage.getItem('ninja_alarm_boost') === '1';
+    let customAudioSourceNode = null, customAudioGainNode = null;
     let alarmLoopInterval = null, activeCustomAudioObj = null, isAlarmRinging = false, activePopupWin = null;
     let triggeredAlarmIds = new Set();
     let stoppedAlarmTracking = {};
@@ -911,12 +929,109 @@
       ninjaPopup({ title: 'Copiado', desc: 'Mensagem pronta para colar no chat:\n\n' + resolved });
     }
 
+    function getEffectiveGain() {
+      return alarmVolume * (alarmBoost ? 2.5 : 1.0);
+    }
+
+    function updateVolumeUI() {
+      const slider = document.getElementById('alarm-volume-slider');
+      const label = document.getElementById('volume-label');
+      const boostBtn = document.getElementById('boost-btn');
+      const pct = Math.round(alarmVolume * 100);
+      if (slider) slider.value = String(pct);
+      if (label) label.innerText = alarmBoost ? `${pct}% (Boost ${Math.round(pct * 2.5)}%)` : `${pct}%`;
+      if (boostBtn) {
+        boostBtn.innerText = alarmBoost ? '🔥 Modo Alto (250%): ON' : '🔊 Modo Alto (250%): OFF';
+        boostBtn.classList.toggle('btn-primary', alarmBoost);
+        boostBtn.classList.toggle('btn-ghost', !alarmBoost);
+      }
+      if (customAudioGainNode) {
+        customAudioGainNode.gain.value = getEffectiveGain();
+      }
+    }
+
     function buildCustomAudioPlayer() {
+      customAudioSourceNode = null;
+      customAudioGainNode = null;
       if (!customAudioDataUrl) { activeCustomAudioObj = null; return; }
-      try { activeCustomAudioObj = new Audio(customAudioDataUrl); activeCustomAudioObj.preload = 'auto'; }
-      catch (e) { activeCustomAudioObj = null; }
+      try {
+        activeCustomAudioObj = new Audio(customAudioDataUrl);
+        activeCustomAudioObj.preload = 'auto';
+      } catch (e) {
+        activeCustomAudioObj = null;
+      }
     }
     buildCustomAudioPlayer();
+
+    function getUserSoundStoragePrefix() {
+      return user && user.id ? `ninja_user_${user.id}_` : 'ninja_';
+    }
+
+    async function persistSoundSettingsToCloud() {
+      const prefix = getUserSoundStoragePrefix();
+      try {
+        localStorage.setItem(prefix + 'sound', customAudioDataUrl || '');
+        localStorage.setItem(prefix + 'sound_name', customAudioName || 'Padrão');
+        localStorage.setItem(prefix + 'volume', String(alarmVolume));
+        localStorage.setItem(prefix + 'boost', alarmBoost ? '1' : '0');
+        if (customAudioDataUrl) localStorage.setItem('ninja_custom_sound', customAudioDataUrl);
+        else localStorage.removeItem('ninja_custom_sound');
+        localStorage.setItem('ninja_custom_sound_name', customAudioName || 'Padrão');
+        localStorage.setItem('ninja_alarm_volume', String(alarmVolume));
+        localStorage.setItem('ninja_alarm_boost', alarmBoost ? '1' : '0');
+      } catch (_) {}
+
+      if (!sb || !user) return;
+      const statusEl = document.getElementById('sound-sync-status');
+      const soundPrefs = {
+        sound_name: customAudioName || 'Padrão',
+        sound_data: customAudioDataUrl || null,
+        volume: alarmVolume,
+        boost: alarmBoost
+      };
+      try {
+        await sb.auth.updateUser({ data: { ninja_sound_prefs: soundPrefs } });
+        if (statusEl) statusEl.innerText = '✅ Salvo na sua conta (sincroniza em outras abas e navegadores).';
+      } catch (e) {
+        if (statusEl) statusEl.innerText = '⚠️ Salvo localmente (áudio grande demais para nuvem; use até ~250 KB para sincronizar entre navegadores).';
+      }
+    }
+
+    function loadUserSoundSettings() {
+      const prefix = getUserSoundStoragePrefix();
+      const cloudPrefs = user && user.user_metadata && user.user_metadata.ninja_sound_prefs;
+
+      if (cloudPrefs && typeof cloudPrefs === 'object') {
+        customAudioName = cloudPrefs.sound_name || 'Padrão';
+        customAudioDataUrl = cloudPrefs.sound_data || null;
+        if (typeof cloudPrefs.volume === 'number') alarmVolume = Math.min(1, Math.max(0, cloudPrefs.volume));
+        if (typeof cloudPrefs.boost === 'boolean') alarmBoost = cloudPrefs.boost;
+      } else {
+        const localData = localStorage.getItem(prefix + 'sound') || localStorage.getItem('ninja_custom_sound');
+        const localName = localStorage.getItem(prefix + 'sound_name') || localStorage.getItem('ninja_custom_sound_name');
+        const localVol = localStorage.getItem(prefix + 'volume') ?? localStorage.getItem('ninja_alarm_volume');
+        const localBoost = localStorage.getItem(prefix + 'boost') ?? localStorage.getItem('ninja_alarm_boost');
+        customAudioDataUrl = localData || null;
+        customAudioName = localName || 'Padrão';
+        if (localVol !== null) alarmVolume = Math.min(1, Math.max(0, parseFloat(localVol) || 1));
+        if (localBoost !== null) alarmBoost = localBoost === '1';
+      }
+      buildCustomAudioPlayer();
+      updateVolumeUI();
+    }
+
+    function onVolumeSliderChange(val) {
+      alarmVolume = Math.min(1, Math.max(0, (parseFloat(val) || 0) / 100));
+      updateVolumeUI();
+      persistSoundSettingsToCloud();
+    }
+
+    function toggleAudioBoost() {
+      alarmBoost = !alarmBoost;
+      updateVolumeUI();
+      persistSoundSettingsToCloud();
+      testCurrentSound();
+    }
 
     function unlockAudioContext() {
       if (!audioOn) return;
@@ -1149,6 +1264,7 @@
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('signup-modal').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
+      loadUserSoundSettings();
       audioOn = true;
       updateAudioButtonUI();
       updateNotifButtonUI();
@@ -1336,6 +1452,7 @@
     function openSoundModal() {
       document.getElementById('current-sound-name').innerText = customAudioName;
       document.getElementById('sound-file-input').value = '';
+      updateVolumeUI();
       document.getElementById('sound-modal').classList.remove('hidden');
     }
     function closeSoundModal() { document.getElementById('sound-modal').classList.add('hidden'); }
@@ -1343,28 +1460,27 @@
     function handleSoundFileSelect(e) {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 3.5 * 1024 * 1024) return ninjaPopup({ title: 'Arquivo grande', desc: 'Escolha um áudio de até 3.5 MB.' });
+      if (file.size > 2.5 * 1024 * 1024) return ninjaPopup({ title: 'Arquivo grande', desc: 'Escolha um áudio curto de até 2.5 MB (ideal até 350 KB para sincronizar em todos os navegadores).' });
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = async ev => {
         customAudioDataUrl = ev.target.result;
         customAudioName = file.name;
-        try {
-          localStorage.setItem('ninja_custom_sound', customAudioDataUrl);
-          localStorage.setItem('ninja_custom_sound_name', customAudioName);
-          buildCustomAudioPlayer();
-          document.getElementById('current-sound-name').innerText = customAudioName;
-        } catch (err) { ninjaPopup({ title: 'Limite atingido', desc: 'Áudio muito grande para salvar.' }); }
+        buildCustomAudioPlayer();
+        document.getElementById('current-sound-name').innerText = customAudioName;
+        await persistSoundSettingsToCloud();
+        testCurrentSound();
       };
       reader.readAsDataURL(file);
     }
 
-    function resetDefaultSound() {
+    async function resetDefaultSound() {
       customAudioDataUrl = null;
       customAudioName = 'Padrão';
       activeCustomAudioObj = null;
-      localStorage.removeItem('ninja_custom_sound');
-      localStorage.removeItem('ninja_custom_sound_name');
+      customAudioSourceNode = null;
+      customAudioGainNode = null;
       document.getElementById('current-sound-name').innerText = customAudioName;
+      await persistSoundSettingsToCloud();
     }
 
     function testCurrentSound() {
@@ -1875,10 +1991,12 @@
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const t = ctx.currentTime;
+      const gainLevel = Math.max(0.001, 0.35 * getEffectiveGain());
       [523.25, 659.25, 783.99].forEach((freq, i) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.setValueAtTime(freq, t + i * 0.18);
-        g.gain.setValueAtTime(0.3, t + i * 0.18);
+        o.type = alarmBoost ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(freq, t + i * 0.18);
+        g.gain.setValueAtTime(gainLevel, t + i * 0.18);
         g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.18 + 0.25);
         o.connect(g); g.connect(ctx.destination);
         o.start(t + i * 0.18); o.stop(t + i * 0.18 + 0.25);
@@ -1888,9 +2006,29 @@
     function playSingleAlertSound() {
       if (!audioOn) return;
       if (activeCustomAudioObj) {
-        try { activeCustomAudioObj.currentTime = 0; activeCustomAudioObj.play().catch(() => playDefaultBeep()); }
-        catch (e) { playDefaultBeep(); }
-      } else playDefaultBeep();
+        try {
+          if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          if (!customAudioSourceNode) {
+            customAudioSourceNode = ctx.createMediaElementSource(activeCustomAudioObj);
+            customAudioGainNode = ctx.createGain();
+            customAudioSourceNode.connect(customAudioGainNode);
+            customAudioGainNode.connect(ctx.destination);
+          }
+          if (customAudioGainNode) {
+            customAudioGainNode.gain.value = getEffectiveGain();
+          }
+          activeCustomAudioObj.volume = 1.0;
+          activeCustomAudioObj.currentTime = 0;
+          activeCustomAudioObj.play().catch(() => playDefaultBeep());
+        } catch (e) {
+          activeCustomAudioObj.volume = Math.min(1, alarmVolume);
+          activeCustomAudioObj.currentTime = 0;
+          activeCustomAudioObj.play().catch(() => playDefaultBeep());
+        }
+      } else {
+        playDefaultBeep();
+      }
     }
 
     function closeFloatingAlarmPopup() {
