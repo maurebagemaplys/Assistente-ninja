@@ -566,7 +566,37 @@
       .filters input { width: 100%; }
     }
     .ninja-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ninja-tools select{width:auto;max-width:100%}.ninja-toast{position:fixed;bottom:20px;right:20px;z-index:20000;background:var(--surface);color:var(--text);border:1px solid var(--line);border-left:3px solid var(--accent);padding:14px 20px;border-radius:10px;box-shadow:0 4px 20px #0003}.modal-box.ring{max-height:90vh;overflow:auto}.modal-box.ring #alarm-ring-sub{background:var(--surface-2);padding:14px;border-radius:10px;overflow-wrap:anywhere}
-  </style>
+  
+    .ninja-day-top { background: var(--accent-soft); color: var(--accent); border: 1px solid transparent; padding: 8px 14px; font-size: 12px; letter-spacing: .25px; }
+    .ninja-day-top:hover { border-color: var(--accent); }
+    .ninja-fab { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 100; width: 56px; height: 56px; padding: 0; border-radius: 50%; background: var(--accent); color: white; font-size: 34px; font-weight: 400; line-height: 1; box-shadow: 0 4px 16px rgba(0,0,0,.24); }
+    .ninja-fab:hover { background: var(--accent-hover); opacity: 1; }
+    .ninja-fab:focus-visible, .ninja-day-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .ninja-sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .main-area { padding-bottom: 100px; }
+    @media(max-width:600px) { .ninja-fab { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); } .ninja-day-top { order: -1; width: 100%; } }
+  
+    body { background-image:linear-gradient(var(--ninja-wall-overlay,var(--overlay)),var(--ninja-wall-overlay,var(--overlay))),url('fundo.png'); }
+    .app-shell { grid-template-columns:224px minmax(0,1fr); }
+    .sidebar { position:sticky; top:0; height:100dvh; justify-content:flex-start; overflow:auto; }
+    .side-footer { margin-top:auto; overflow-wrap:anywhere; }
+    .side-brand { flex-wrap:wrap; } .side-brand img { max-width:100%; }
+    .ninja-dropdown { position:relative; } .ninja-dropdown summary { cursor:pointer; padding:7px 10px; border:1px solid var(--line); border-radius:8px; font-size:12px; font-weight:600; }
+    .ninja-dropdown[open] > :not(summary) { position:absolute; top:calc(100% + 6px); right:0; z-index:120; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px; box-shadow:0 8px 24px #0003; width:max-content; max-width:min(340px,85vw); }
+    .ninja-quick[open] > :not(summary) { left:0; right:auto; }
+    .ninja-quick .quick-replies { flex-direction:column; align-items:stretch; }
+    .kanban-board { align-items:stretch; }
+    .kanban-col { height:clamp(280px,calc(100dvh - 220px),850px); overflow:auto; scrollbar-width:thin; }
+    .kanban-col-head { position:sticky; top:-10px; background:var(--surface-2); z-index:2; padding-top:8px; }
+    .kanban-card-note { color:var(--text); background:var(--accent-soft); padding:8px; border-radius:6px; }
+    .ninja-next-label { display:block; color:var(--accent); font-size:10px; font-weight:700; margin-bottom:3px; }
+    .kanban-card-foot { flex-wrap:wrap; } .kanban-card-foot button,.kanban-card-foot a { font-size:11px; }
+    .main-area { padding-bottom:90px; }
+    body.ninja-compact .card,body.ninja-compact .kanban-card { padding:7px; margin-bottom:5px; } body.ninja-compact .kanban-card-note { padding:5px; }
+    @media(min-width:821px){body.ninja-collapsed .app-shell {grid-template-columns:64px minmax(0,1fr);} body.ninja-collapsed .sidebar {padding:10px 6px;} body.ninja-collapsed .side-brand img,body.ninja-collapsed .side-brand .version-badge,body.ninja-collapsed .side-group-label,body.ninja-collapsed .side-footer > div {display:none;} body.ninja-collapsed .side-item {font-size:0;justify-content:center;} body.ninja-collapsed .side-item::before {content:attr(data-icon);font-size:19px;} }
+    @media(max-width:820px){.app-shell{grid-template-columns:1fr;} .sidebar{position:static;height:auto;overflow:visible;} .ninja-collapse{display:none;} .side-footer{margin-top:0;} .side-nav{flex-wrap:wrap;} .kanban-col{height:60vh;} }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
 </head>
 <body>
   <!-- Tela Exclusiva de Login -->
@@ -574,7 +604,7 @@
     <div class="auth-card">
       <div class="auth-brand">
         <img src="logo.png" alt="Setup Ninja">
-        <span class="version-badge">Alpha 2.1.0</span>
+        <span class="version-badge">Alpha 2.2.0</span>
       </div>
       <h2>Entrar no atendimento</h2>
       <input type="email" id="email" placeholder="E-mail" autocomplete="email">
@@ -611,9 +641,9 @@
   <div id="app-screen" class="app-shell hidden">
     <aside class="sidebar">
       <div class="side-top">
-        <div class="side-brand">
+        <div class="side-brand"><button type="button" class="btn-ghost btn-sm ninja-collapse" onclick="ninjaCollapse()" title="Recolher menu" aria-label="Alternar menu lateral">☰</button>
           <img src="logo.png" alt="Setup Ninja">
-          <span class="version-badge">Alpha 2.1.0</span>
+          <span class="version-badge">Alpha 2.2.0</span>
         </div>
 
         <div>
@@ -624,14 +654,8 @@
           </div>
         </div>
 
-        <div>
-          <div class="side-group-label">Dados</div>
-          <div class="side-nav" style="gap:6px;">
-            <button type="button" class="side-item" onclick="exportBackupJson()">Exportar JSON</button>
-            <button type="button" class="side-item" onclick="document.getElementById('import-backup-input').click()">Importar JSON</button>
-            <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="importBackupJson(event)">
-          </div>
-        </div>
+        <div class="side-group-label">Ferramentas</div>
+        <div class="side-nav ninja-side-tools"><button class="side-item" onclick="ninjaPause()">☕ Modo pausa</button><button class="side-item" onclick="ninjaVisualOpen()">⚙ Preferências</button><button class="side-item" onclick="ninjaHealth()">♡ Saúde dos alarmes</button></div>
       </div>
 
       <div class="side-footer">
@@ -641,7 +665,7 @@
         </div>
         <button type="button" class="btn-ghost btn-sm" style="width:100%;" onclick="handleLogout()">Sair</button>
       </div>
-      <div class="side-nav"><button class="side-item" onclick="ninjaDay()">☀ Meu dia</button><button class="side-item" onclick="ninjaPause()">☕ Modo pausa</button><button class="side-item" onclick="ninjaSettings()">⚙ Preferências</button><button class="side-item" onclick="ninjaHealth()">♡ Saúde dos alarmes</button></div>
+
     </aside>
 
     <main class="main-area">
@@ -653,13 +677,13 @@
 
         <div class="header-right">
           <button type="button" id="theme-btn" class="btn-ghost btn-sm" onclick="toggleTheme()">☀️ Claro</button>
-          <span id="app-top-controls" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <details class="ninja-dropdown"><summary>🔔 Alertas e som</summary><span id="app-top-controls" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <button type="button" id="popup-test-btn" class="btn-ghost btn-sm" onclick="testPopupWindow()" title="Testar e liberar mini-janela popup por cima de outras abas">🪟 Popup</button>
             <button type="button" id="notif-btn" class="btn-ghost btn-sm" onclick="enableBrowserNotifications()" title="Ativar alerta nativo do navegador sobre outras abas">🔔 Alertas</button>
             <button type="button" id="audio-btn" class="btn-ghost btn-sm" onclick="toggleAudioMute()">🔊 Som</button>
             <button type="button" class="btn-ghost btn-sm" onclick="openSoundModal()">🎵</button>
-          </span>
-          <button type="button" class="btn-primary btn-sm" onclick="openNewOrderModal()">+ Novo <span id="new-btn-label">Pedido</span></button>
+          </span></details>
+          
         </div>
       </header>
 
@@ -683,6 +707,7 @@
           <button type="button" id="view-kanban-btn" class="view-btn" onclick="setViewMode('kanban')">Kanban</button>
         </div>
 
+        <button type="button" class="ninja-day-top" onclick="ninjaDay()">O QUE TENHO PARA FAZER HOJE?</button>
         <div class="filters">
           <input type="text" id="search" placeholder="Buscar pedido, NF, chat..." onkeyup="render()">
           <select id="channel-filter" onchange="render()">
@@ -697,18 +722,19 @@
       </div>
 
       <div class="toolbar-strip">
-        <div class="quick-replies">
-          <span class="quick-label">Respostas rápidas:</span>
+        <details class="ninja-dropdown ninja-quick"><summary>Respostas rápidas</summary><div class="quick-replies">
+          
           <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Olá! Pode me informar o número do pedido ou CPF/CNPJ para verificarmos no sistema?')">Pedir pedido/CPF</button>
           <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Seu pedido já está em separação e despacho na logística. Assim que emitir o rastreio, atualizamos por aqui!')">Status logística</button>
           <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Recebemos seu caso no suporte técnico e já estamos analisando. Te retorno com a posição em breve!')">Análise suporte</button>
           <button type="button" class="btn-ghost btn-sm" onclick="copyQuickText('Conseguiu concluir a compra ou ficou alguma dúvida sobre a configuração/prazo?')">Retorno pré-venda</button>
           <button type="button" class="btn-ghost btn-sm" onclick="openQuickReplyModal()">+ Nova resposta</button>
         </div>
-        <div class="stats-bar" id="stats-bar"></div>
+        </details><div class="stats-bar" id="stats-bar"></div>
       </div>
 
       <div id="list"><div class="empty">Carregando...</div></div>
+    <button type="button" id="ninja-fab" class="ninja-fab" onclick="openNewOrderModal()" aria-label="Novo Pedido" title="Novo Pedido"><span aria-hidden="true">+</span><span id="new-btn-label" class="ninja-sr">Pedido</span></button>
     </main>
   </div>
 
@@ -885,6 +911,7 @@
     </div>
   </div>
 
+  <div id="ninja-visual" class="modal-bg hidden"><div class="modal-box wide"><div class="modal-top"><h3>Preferências</h3><button class="btn-ghost" onclick="document.getElementById('ninja-visual').classList.add('hidden')">Fechar</button></div><label>Intensidade do fundo <span id="ninja-wall-label"></span></label><input id="ninja-wall" type="range" min="0" max="100" oninput="ninjaVisualSave()"><label><input id="ninja-compact" type="checkbox" style="width:auto" onchange="ninjaVisualSave()"> Modo compacto</label><hr><button class="btn-ghost" onclick="document.getElementById('ninja-visual').classList.add('hidden');ninjaSettings()">Horários e reincidência</button><hr><button class="btn-ghost" onclick="exportBackupJson()">Exportar JSON</button> <button class="btn-ghost" onclick="document.getElementById('import-backup-input').click()">Importar JSON</button><input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="document.getElementById('ninja-visual').classList.add('hidden');importBackupJson(event)"></div></div>
   <script>
     const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
     const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
@@ -1113,6 +1140,8 @@
       document.getElementById('tab-pre').classList.toggle('active', tab === 'pre');
       document.getElementById('page-heading').innerText = tab === 'pos' ? 'Pós-Venda' : 'Pré-Venda';
       document.getElementById('new-btn-label').innerText = tab === 'pos' ? 'Pedido' : 'Pré-Venda';
+      document.getElementById('ninja-fab').title = tab === 'pos' ? 'Novo Pedido' : 'Nova Pré-Venda';
+      document.getElementById('ninja-fab').setAttribute('aria-label', document.getElementById('ninja-fab').title);
       populateFilterOptions();
       render();
     }
@@ -1689,7 +1718,7 @@
     function formatTimeLeft(isoDate) {
       if (!isoDate) return { text: 'Sem lembrete', late: false };
       const diffMs = new Date(isoDate).getTime() - Date.now();
-      if (diffMs <= 0) return { text: 'No horário', late: true };
+      if (diffMs <= 0) {const m=Math.floor(-diffMs/60000);return {text:m<1?'No horário':`Atrasado há ${m>=60?Math.floor(m/60)+'h '+m%60+'min':m+' min'}`,late:true};}
       const diffMins = Math.ceil(diffMs / 60000);
       const target = new Date(isoDate);
       const timeStr = target.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -1819,6 +1848,9 @@
       render();
     }
 
+    function ninjaEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function ninjaCardAction(el,action){const id=el.closest('.kanban-card').dataset.orderId;const o=getAllItemsForCurrentTab().find(x=>String(x.id)===id);if(!o||!user||o.user_id!==user.id||o.status!=='Pendente')return;if(action==='done'){if(o._isPre||currentTab==='pre')finishPreSale(o.id);else toggle(o.id,o.status);}else ninjaCardDelay(o);}
+    async function ninjaCardDelay(o){const v=await ninjaPopup({title:'Adiar lembrete',desc:'Por quantos minutos?',type:'prompt',defaultValue:'15'});if(v===null)return;const m=Number(v);if(!Number.isInteger(m)||m<1||m>10080)return ninjaToast('Informe de 1 a 10080 minutos');const iso=new Date(Date.now()+m*60000).toISOString();try{if(o._isPre||currentTab==='pre'){const item=localPreSales.find(x=>String(x.id)===String(o.id));if(!item)return;item.proximo_alarme=iso;savePreSales();}else{const {error}=await sb.from('pedidos').update({proximo_alarme:iso}).eq('id',o.id).eq('user_id',user.id);if(error)throw error;}triggeredAlarmIds.delete(String(o.id));delete stoppedAlarmTracking[String(o.id)];await load();syncRealTimeAlarms();ninjaToast('Lembrete adiado');}catch(e){ninjaToast('Não foi possível adiar');}}
     function renderKanban(list) {
       const grouped = {};
       KANBAN_COLUMNS.forEach(c => { grouped[c.id] = []; });
@@ -1838,17 +1870,19 @@
           const cardClass = (o.status === 'Finalizado' || o.status === 'Finalizada') ? 'closed'
             : (o.status === 'Atendido' ? 'done' : (timeInfo.late ? 'overdue' : ''));
           return `
-            <div class="kanban-card ${cardClass}" draggable="true"
+            <div class="kanban-card ${cardClass}" id="card-${ninjaEsc(o.id)}" data-order-id="${ninjaEsc(o.id)}" draggable="true"
               ondragstart="event.dataTransfer.setData('text/plain', JSON.stringify({ id: '${o.id}', isPre: ${isPre} }))"
               onclick="openEditOrderModal('${o.id}')">
-              <div class="kanban-card-title">${heading}</div>
+              <div class="kanban-card-title">${ninjaEsc(heading)}</div>
               <div class="kanban-card-meta">
                 <span class="meta-tag channel">${meta.canal || 'ManyChat'}</span>
-                ${o.status === 'Pendente' ? `<span class="meta-tag ${timeInfo.late ? 'alert' : ''}">${timeInfo.text}</span>` : `<span class="status-text ${o.status}">${o.status}</span>`}
+                ${o.status === 'Pendente' ? `<span id="alarm-tag-${ninjaEsc(o.id)}" class="meta-tag ${timeInfo.late ? 'alert' : ''}">${timeInfo.text}</span>` : `<span class="status-text ${o.status}">${o.status}</span>`}
               </div>
-              ${o.anotacoes && o.anotacoes.trim() ? `<div class="kanban-card-note">${o.anotacoes}</div>` : ''}
+              ${o.mensagem_lembrete ? `<div class="kanban-card-note"><span class="ninja-next-label">PRÓXIMA AÇÃO</span>${ninjaEsc(ninjaReminderLine(o).split('\n').slice(1).join('\n'))}</div>` : (o.anotacoes ? `<div class="kanban-card-note">${ninjaEsc(o.anotacoes)}</div>` : '')}
               <div class="kanban-card-foot" onclick="event.stopPropagation()">
-                <span class="user-sub">${meta.ref || ''}</span>
+                <span class="user-sub">${ninjaEsc(meta.ref || '')}</span>
+                ${user && o.user_id===user.id && o.status==='Pendente' ? `<button type="button" class="btn-ghost btn-sm" onclick="ninjaCardAction(this,'done')">✓ ${isPre?'Finalizar':'Atendido'}</button><button type="button" class="btn-ghost btn-sm" onclick="ninjaCardAction(this,'delay')">◷ Adiar</button>`:''}
+                ${ninjaSafeUrl(o.link_conversa)?`<a class="link-btn btn-ghost btn-sm" href="${ninjaEsc(ninjaSafeUrl(o.link_conversa))}" target="_blank" rel="noopener noreferrer">Chat ↗</a>`:''}
                 <button type="button" class="btn-ghost btn-sm" onclick="openEditOrderModal('${o.id}', true)">Editar</button>
               </div>
             </div>`;
@@ -2578,6 +2612,12 @@
     async function ninjaSettings(){const v=await ninjaPopup({title:'Reincidência',desc:'Minutos até o “Esqueceu né?”',type:'prompt',defaultValue:String(ninjaPrefs.forgot)});if(v===null)return;const n=Number(v);if(!Number.isInteger(n)||n<1||n>1440)return ninjaToast('Informe 1 a 1440 minutos.');ninjaPrefs.forgot=n;saveNinjaPrefs();scheduleExactNextAlarm();for(const [key,label] of [['lunch','Horário após almoço'],['morning','Início do expediente']]){const t=await ninjaPopup({title:label,desc:'Formato HH:MM',type:'prompt',defaultValue:ninjaPrefs[key]});if(t&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))ninjaPrefs[key]=t;}saveNinjaPrefs();ninjaToast('Preferências salvas');}
     async function ninjaHealth(){let connection='Não verificada';try{const {error}=await sb.from('pedidos').select('id').limit(1);connection=error?'Falha: '+error.message:'OK';}catch{connection='Falha';}ninjaPopup({title:'Saúde dos alarmes',desc:['Supabase: '+connection,'Notificações: '+(window.Notification?.permission||'indisponível'),'Som: '+(audioOn?'habilitado':'silenciado'),'Pausa: '+(Date.now()<ninjaPauseUntil?'ativa':'inativa'),'Popup: use o botão Popup para testar','Mantenha o navegador aberto.'].join('\n')});}
     document.addEventListener('keydown',e=>{if(!user||e.repeat)return;if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){const fn={n:openNewOrderModal,b:()=>document.getElementById('search').focus(),l:ninjaDay,k:()=>setViewMode(viewMode==='list'?'kanban':'list')}[e.key.toLowerCase()];if(fn){e.preventDefault();fn();}}});
+    function ninjaVisualApply(){const v=Math.max(0,Math.min(100,Number(localStorage.getItem('ninja_wall')??15)));document.body.style.setProperty('--ninja-wall-overlay',`color-mix(in srgb, var(--bg) ${100-v}%, transparent)`);document.body.classList.toggle('ninja-compact',localStorage.getItem('ninja_compact')==='1');document.body.classList.toggle('ninja-collapsed',localStorage.getItem('ninja_collapsed')==='1');document.getElementById('ninja-wall').value=v;document.getElementById('ninja-wall-label').textContent=v+'%';document.getElementById('ninja-compact').checked=document.body.classList.contains('ninja-compact');}
+    function ninjaVisualSave(){localStorage.setItem('ninja_wall',document.getElementById('ninja-wall').value);localStorage.setItem('ninja_compact',document.getElementById('ninja-compact').checked?'1':'0');ninjaVisualApply();}
+    function ninjaVisualOpen(){ninjaVisualApply();document.getElementById('ninja-visual').classList.remove('hidden');}
+    function ninjaCollapse(){localStorage.setItem('ninja_collapsed',document.body.classList.contains('ninja-collapsed')?'0':'1');ninjaVisualApply();}
+    document.querySelectorAll('.sidebar .side-item').forEach((b,i)=>{b.dataset.icon=['▣','🛒','☕','⚙','♡'][i]||'•';b.title=b.textContent.trim();b.setAttribute('aria-label',b.title);});
+    ninjaVisualApply();
     renderCustomQuickReplies();
     start();
   </script>
