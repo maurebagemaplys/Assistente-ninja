@@ -604,7 +604,7 @@
     <div class="auth-card">
       <div class="auth-brand">
         <img src="logo.png" alt="Setup Ninja">
-        <span class="version-badge">Alpha 2.2.0</span>
+        <span class="version-badge">Alpha 2.2.1</span>
       </div>
       <h2>Entrar no atendimento</h2>
       <input type="email" id="email" placeholder="E-mail" autocomplete="email">
@@ -643,7 +643,7 @@
       <div class="side-top">
         <div class="side-brand"><button type="button" class="btn-ghost btn-sm ninja-collapse" onclick="ninjaCollapse()" title="Recolher menu" aria-label="Alternar menu lateral">☰</button>
           <img src="logo.png" alt="Setup Ninja">
-          <span class="version-badge">Alpha 2.2.0</span>
+          <span class="version-badge">Alpha 2.2.1</span>
         </div>
 
         <div>
@@ -655,7 +655,7 @@
         </div>
 
         <div class="side-group-label">Ferramentas</div>
-        <div class="side-nav ninja-side-tools"><button class="side-item" onclick="ninjaPause()">☕ Modo pausa</button><button class="side-item" onclick="ninjaVisualOpen()">⚙ Preferências</button><button class="side-item" onclick="ninjaHealth()">♡ Saúde dos alarmes</button></div>
+        <div class="side-nav ninja-side-tools"><button class="side-item" onclick="ninjaPause()">☕ Modo pausa</button><button class="side-item" onclick="ninjaVisualOpen()">⚙ Preferências</button><button class="side-item" onclick="ninjaHealth()">♡ Saúde dos alarmes</button><button class="side-item" onclick="ninjaTrashOpen()">🗑 Lixeira</button></div>
       </div>
 
       <div class="side-footer">
@@ -912,6 +912,7 @@
   </div>
 
   <div id="ninja-visual" class="modal-bg hidden"><div class="modal-box wide"><div class="modal-top"><h3>Preferências</h3><button class="btn-ghost" onclick="document.getElementById('ninja-visual').classList.add('hidden')">Fechar</button></div><label>Intensidade do fundo <span id="ninja-wall-label"></span></label><input id="ninja-wall" type="range" min="0" max="100" oninput="ninjaVisualSave()"><label><input id="ninja-compact" type="checkbox" style="width:auto" onchange="ninjaVisualSave()"> Modo compacto</label><hr><button class="btn-ghost" onclick="document.getElementById('ninja-visual').classList.add('hidden');ninjaSettings()">Horários e reincidência</button><hr><button class="btn-ghost" onclick="exportBackupJson()">Exportar JSON</button> <button class="btn-ghost" onclick="document.getElementById('import-backup-input').click()">Importar JSON</button><input type="file" id="import-backup-input" accept=".json,application/json" class="hidden" onchange="document.getElementById('ninja-visual').classList.add('hidden');importBackupJson(event)"></div></div>
+  <div id="ninja-trash" class="modal-bg hidden"><div class="modal-box detail-wide"><div class="modal-top"><h3>Lixeira</h3><button class="btn-ghost" onclick="document.getElementById('ninja-trash').classList.add('hidden')">Fechar</button></div><p class="user-sub">Pedidos restaurados ficam sem alarme até você definir outro horário.</p><div id="ninja-trash-content"></div></div></div>
   <script>
     const URL_SB = ['https://jshdpdrhdzvtxpkpcags', 'supabase', 'co'].join('.');
     const KEY_SB = 'sb_publishable_6zlKC4ZjL6bT5y9FACbr_w_I7V9mBZN';
@@ -944,6 +945,10 @@
     let alarmLoopInterval = null, activeCustomAudioObj = null, isAlarmRinging = false, activePopupWin = null;
     let triggeredAlarmIds = new Set();
     let stoppedAlarmTracking = {};
+    const ninjaPendingWrites = new Set();
+    let ninjaTrashCloud = [];
+    let ninjaLoadEpoch = 0;
+    let ninjaRingingItems = [];
     let lastDueItems = [];
     let FORGOT_REMINDER_MS = 18 * 60000;
 
@@ -1417,7 +1422,7 @@
 
     function getAllItemsForCurrentTab() {
       if (currentTab === 'pos') return orders;
-      return localPreSales.filter(p => !user || isAdmin() || p.user_id === user.id);
+      return localPreSales.filter(p => !p.deleted_at && (!user || isAdmin() || p.user_id === user.id));
     }
 
     function openEditOrderModal(id, focusClient = false) {
@@ -1541,17 +1546,20 @@
 
     async function load() {
       if (!initSupabaseClient()) return;
+      const epoch = ++ninjaLoadEpoch;
       try {
         const [ordersRes, profilesRes] = await Promise.all([
           sb.from('pedidos').select('*').order('proximo_alarme', { ascending: true }),
           sb.from('perfis').select('*')
         ]);
+        if (epoch !== ninjaLoadEpoch) return;
         if (profilesRes && profilesRes.data) {
           profiles = {};
           profilesRes.data.forEach(p => { profiles[p.user_id] = p; });
         }
         if (ordersRes && ordersRes.data) {
-          orders = ordersRes.data;
+          orders = ordersRes.data.filter(o => !o.deleted_at);
+          ninjaTrashCloud = ordersRes.data.filter(o => o.deleted_at);
         }
       } catch (e) {
         console.warn('Falha ao carregar dados:', e);
@@ -1650,7 +1658,8 @@
         if (!val || val < 1) return ninjaPopup({ title: 'Tempo', desc: 'Informe um valor válido.' });
         nextDate = new Date(Date.now() + val * (mode === 'hour' ? 60 : 1) * 60000);
       }
-      triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
+      return ninjaWrite(id,isPre,{proximo_alarme:nextDate.toISOString(),status:"Pendente"},"Lembrete reagendado");
+      /* legacy unreachable
       if (isPre) {
         const item = localPreSales.find(p => String(p.id) === String(id));
         if (item) { item.proximo_alarme = nextDate.toISOString(); item.status = 'Pendente'; savePreSales(); }
@@ -1659,60 +1668,35 @@
       } else {
         await sb.from('pedidos').update({ proximo_alarme: nextDate.toISOString(), status: 'Pendente' }).eq('id', id);
         await load();
-      }
+      } */
     }
 
     async function snoozeAlarm(mins) {
-      const nextIso = new Date(Date.now() + mins * 60000).toISOString();
-      for (const item of lastDueItems) {
-        triggeredAlarmIds.delete(String(item.id)); delete stoppedAlarmTracking[String(item.id)];
-        if (item._isPre) {
-          const p = localPreSales.find(x => String(x.id) === String(item.id));
-          if (p) { p.proximo_alarme = nextIso; savePreSales(); }
-        } else {
-          await sb.from('pedidos').update({ proximo_alarme: nextIso }).eq('id', item.id);
-        }
-      }
-      stopAlarmRinging();
-      await load();
+      const items = [...ninjaRingingItems];
+      const iso = new Date(Date.now()+mins*60000).toISOString();
+      await Promise.all(items.map(o=>ninjaWrite(o.id,!!o._isPre,{proximo_alarme:iso,status:'Pendente'},'Lembrete adiado')));
     }
 
     async function toggle(id, st) {
-      const newSt = st === 'Pendente' ? 'Atendido' : 'Pendente';
-      triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
-      await sb.from('pedidos').update({
-        status: newSt,
-        proximo_alarme: newSt === 'Pendente' ? new Date(Date.now() + 15 * 60000).toISOString() : null
-      }).eq('id', id);
-      await load();
+      const status=st==='Pendente'?'Atendido':'Pendente';
+      return ninjaWrite(id,false,{status,proximo_alarme:status==='Pendente'?new Date(Date.now()+900000).toISOString():null},status);
     }
 
-    function finishPreSale(id) {
-      const item = localPreSales.find(p => String(p.id) === String(id));
-      if (!item) return;
-      triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
-      item.status = item.status === 'Finalizada' ? 'Pendente' : 'Finalizada';
-      item.proximo_alarme = item.status === 'Finalizada' ? null : new Date(Date.now() + 15 * 60000).toISOString();
-      savePreSales();
-      render();
+    async function finishPreSale(id) {
+      const o=localPreSales.find(x=>String(x.id)===String(id)); if(!o)return;
+      const status=o.status==='Finalizada'?'Pendente':'Finalizada';
+      return ninjaWrite(id,true,{status,proximo_alarme:status==='Pendente'?new Date(Date.now()+900000).toISOString():null},status);
     }
 
     async function finishChat(id) {
-      const ok = await ninjaPopup({ title: 'Finalizar', desc: 'Marcar atendimento como finalizado?', type: 'confirm', confirmText: 'Finalizar' });
-      if (!ok) return;
-      triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
-      await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
-      await load();
+      if(await ninjaPopup({title:'Finalizar',desc:'Marcar atendimento como finalizado?',type:'confirm'})) return ninjaWrite(id,false,{status:'Finalizado',proximo_alarme:null},'Finalizado');
     }
 
-    async function del(id, isPre = false) {
-      const ok = await ninjaPopup({ title: 'Excluir', desc: 'Excluir este registro?', type: 'confirm', confirmText: 'Excluir', danger: true });
-      if (!ok) return;
-      triggeredAlarmIds.delete(String(id)); delete stoppedAlarmTracking[String(id)];
-      delete extraMeta[String(id)];
-      saveExtraMeta();
-      if (isPre) { localPreSales = localPreSales.filter(p => String(p.id) !== String(id)); savePreSales(); render(); }
-      else { await sb.from('pedidos').delete().eq('id', id); await load(); }
+    async function del(id,isPre=false) {
+      if(!await ninjaPopup({title:'Lixeira',desc:'Mover este registro para a lixeira?',type:'confirm',confirmText:'Mover'}))return;
+      if(await ninjaWrite(id,isPre,{deleted_at:new Date().toISOString(),proximo_alarme:null},null)){
+        const el=document.createElement('div');el.className='ninja-toast';el.textContent='Pedido movido para a lixeira. ';ninjaButton(el,'Desfazer',async()=>{if(await ninjaWrite(id,isPre,{deleted_at:null,proximo_alarme:null},'Restaurado'))el.remove();});document.body.append(el);setTimeout(()=>el.remove(),10000);
+      }
     }
 
     function formatTimeLeft(isoDate) {
@@ -1808,49 +1792,18 @@
       render();
     }
 
-    async function moveItemToKanbanCol(id, colId, isPre = false) {
-      if (!KANBAN_COLUMNS.some(c => c.id === colId)) return;
-      kanbanCols[String(id)] = colId;
-      saveKanbanCols();
-
-      if (colId === 'concluidos') {
-        if (isPre) {
-          const item = localPreSales.find(p => String(p.id) === String(id));
-          if (item) {
-            item.status = 'Finalizada';
-            item.proximo_alarme = null;
-            savePreSales();
-          }
-        } else {
-          const item = orders.find(o => String(o.id) === String(id));
-          if (item && item.status !== 'Finalizado') {
-            await sb.from('pedidos').update({ status: 'Finalizado', proximo_alarme: null }).eq('id', id);
-            await load();
-            return;
-          }
-        }
-      } else {
-        if (isPre) {
-          const item = localPreSales.find(p => String(p.id) === String(id));
-          if (item && item.status === 'Finalizada') {
-            item.status = 'Pendente';
-            savePreSales();
-          }
-        } else {
-          const item = orders.find(o => String(o.id) === String(id));
-          if (item && item.status === 'Finalizado') {
-            await sb.from('pedidos').update({ status: 'Pendente' }).eq('id', id);
-            await load();
-            return;
-          }
-        }
-      }
-      render();
+    async function moveItemToKanbanCol(id,colId,isPre=false){
+      if(!KANBAN_COLUMNS.some(c=>c.id===colId))return;
+      const o=(isPre?localPreSales:orders).find(x=>String(x.id)===String(id));if(!o||!user||o.user_id!==user.id)return;
+      if(colId==='concluidos' && o.status==='Pendente'){if(!await ninjaWrite(id,isPre,{status:isPre?'Finalizada':'Finalizado',proximo_alarme:null},null))return;}
+      else if(colId!=='concluidos' && ['Finalizado','Finalizada','Atendido'].includes(o.status)){if(!await ninjaWrite(id,isPre,{status:'Pendente',proximo_alarme:null},null))return;}
+      kanbanCols[String(id)]=colId;saveKanbanCols();render();
     }
 
     function ninjaEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     function ninjaCardAction(el,action){const id=el.closest('.kanban-card').dataset.orderId;const o=getAllItemsForCurrentTab().find(x=>String(x.id)===id);if(!o||!user||o.user_id!==user.id||o.status!=='Pendente')return;if(action==='done'){if(o._isPre||currentTab==='pre')finishPreSale(o.id);else toggle(o.id,o.status);}else ninjaCardDelay(o);}
-    async function ninjaCardDelay(o){const v=await ninjaPopup({title:'Adiar lembrete',desc:'Por quantos minutos?',type:'prompt',defaultValue:'15'});if(v===null)return;const m=Number(v);if(!Number.isInteger(m)||m<1||m>10080)return ninjaToast('Informe de 1 a 10080 minutos');const iso=new Date(Date.now()+m*60000).toISOString();try{if(o._isPre||currentTab==='pre'){const item=localPreSales.find(x=>String(x.id)===String(o.id));if(!item)return;item.proximo_alarme=iso;savePreSales();}else{const {error}=await sb.from('pedidos').update({proximo_alarme:iso}).eq('id',o.id).eq('user_id',user.id);if(error)throw error;}triggeredAlarmIds.delete(String(o.id));delete stoppedAlarmTracking[String(o.id)];await load();syncRealTimeAlarms();ninjaToast('Lembrete adiado');}catch(e){ninjaToast('Não foi possível adiar');}}
+    async function ninjaCardDelay(o){const v=await ninjaPopup({title:'Adiar lembrete',desc:'Por quantos minutos?',type:'prompt',defaultValue:'15'});if(v===null)return;const m=Number(v);if(!Number.isInteger(m)||m<1||m>10080)return ninjaToast('Informe de 1 a 10080 minutos');return ninjaWrite(o.id,!!o._isPre,{proximo_alarme:new Date(Date.now()+m*60000).toISOString(),status:'Pendente'},'Lembrete adiado');}
+
     function renderKanban(list) {
       const grouped = {};
       KANBAN_COLUMNS.forEach(c => { grouped[c.id] = []; });
@@ -2252,6 +2205,7 @@
       const linksEl = document.getElementById('alarm-ring-links');
 
       const items = forgotItems.length ? forgotItems : dueItems;
+      ninjaRingingItems = items.slice();
       const title = forgotItems.length ? 'Esqueceu né? 👀' : 'Hora de atender!';
       const lines = items.map(ninjaReminderLine);
       titleEl.textContent = title;
@@ -2273,7 +2227,7 @@
 
     function stopAlarmRinging() {
       const nowMs = Date.now();
-      lastDueItems.forEach(o => {
+      ninjaRingingItems.forEach(o => {
         const key = String(o.id);
         if (o.status === 'Pendente' && o.proximo_alarme) {
           if (!stoppedAlarmTracking[key] || stoppedAlarmTracking[key].baseAlarmIso !== o.proximo_alarme) {
@@ -2288,6 +2242,7 @@
         }
       });
 
+      ninjaRingingItems = [];
       isAlarmRinging = false;
       if (alarmLoopInterval) { clearInterval(alarmLoopInterval); alarmLoopInterval = null; }
       if (activeCustomAudioObj) { activeCustomAudioObj.pause(); activeCustomAudioObj.currentTime = 0; }
@@ -2308,7 +2263,7 @@
       let nearestMs = null;
 
       all.forEach(o => {
-        if (o.user_id !== user.id || o.status !== 'Pendente' || !o.proximo_alarme) return;
+        if (o.deleted_at || ninjaPendingWrites.has(String(o.id)) || o.user_id !== user.id || o.status !== 'Pendente' || !o.proximo_alarme) return;
         const targetMs = new Date(o.proximo_alarme).getTime();
         if (isNaN(targetMs)) return;
         if (!triggeredAlarmIds.has(String(o.id)) && targetMs > nowMs) {
@@ -2345,10 +2300,11 @@
       });
 
       const due = all.filter(o =>
-        o.user_id === user.id && o.status === 'Pendente' && o.proximo_alarme &&
+        !o.deleted_at && !ninjaPendingWrites.has(String(o.id)) && o.user_id === user.id && o.status === 'Pendente' && o.proximo_alarme &&
         new Date(o.proximo_alarme).getTime() <= nowMs
       );
       lastDueItems = due;
+      if(isAlarmRinging && !ninjaRingingItems.some(o=>ninjaPendingWrites.has(String(o.id))||due.some(d=>String(d.id)===String(o.id)&&d.proximo_alarme===o.proximo_alarme))) ninjaSilence();
 
       if (due.length > 0) {
         const hasNew = due.some(o => !triggeredAlarmIds.has(String(o.id)));
@@ -2365,17 +2321,18 @@
         const blink = Math.floor(nowMs / 1000) % 2 === 0;
         document.title = blink ? `🔔 (${due.length}) ATENDER CLIENTE!` : `⚠️ Setup Ninja — ${due.length} pendente(s)`;
 
-        if (forgotDue.length > 0) {
+        if (!isAlarmRinging && forgotDue.length > 0) {
           forgotDue.forEach(o => {
             triggeredAlarmIds.add(String(o.id));
             if (stoppedAlarmTracking[String(o.id)]) stoppedAlarmTracking[String(o.id)].reminded = true;
           });
           const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
           startAlarmRinging(names, forgotDue, due);
-        } else if (hasNew) {
-          due.forEach(o => triggeredAlarmIds.add(String(o.id)));
+        } else if (!isAlarmRinging && hasNew) {
+          const fresh=due.filter(o=>!triggeredAlarmIds.has(String(o.id)));
+          fresh.forEach(o => triggeredAlarmIds.add(String(o.id)));
           const names = due.map(o => o.nome_cliente || 'Pré-Venda').join(', ');
-          startAlarmRinging(names, [], due);
+          startAlarmRinging(names, [], fresh);
         }
       } else if (!isAlarmRinging) {
         document.title = 'Setup Ninja • Atendimento';
@@ -2607,7 +2564,7 @@
     for(const m of [5,15,30,60])ninjaButton(shortcuts,m+' min',()=>{document.getElementById('new-alarm-mode').value='min';toggleNewAlarmMode();document.getElementById('new-mins').value=m;});
     function ninjaDate(t,tomorrow){const d=new Date();const [h,m]=t.split(':').map(Number);d.setHours(h,m,0,0);if(tomorrow||d<=new Date())d.setDate(d.getDate()+1);document.getElementById('new-alarm-mode').value='date';toggleNewAlarmMode();document.getElementById('new-datetime').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     ninjaButton(shortcuts,'Após almoço',()=>ninjaDate(ninjaPrefs.lunch,false));ninjaButton(shortcuts,'Amanhã',()=>ninjaDate(ninjaPrefs.morning,true));
-    function ninjaDay(){const root=document.getElementById('ninja-day-content');root.replaceChildren();const now=new Date(),end=new Date();end.setHours(23,59,59,999);const items=[...orders,...localPreSales].filter(o=>user&&o.user_id===user.id&&o.status==='Pendente'&&o.proximo_alarme&&new Date(o.proximo_alarme)<=end).sort((a,b)=>new Date(a.proximo_alarme)-new Date(b.proximo_alarme));for(const o of items){const b=ninjaButton(root,(new Date(o.proximo_alarme)<now?'Atrasado • ':'')+new Date(o.proximo_alarme).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' — '+ninjaReminderLine(o),()=>{document.getElementById('ninja-day').classList.add('hidden');switchTab(o._isPre?'pre':'pos');openEditOrderModal(o.id);});b.style.whiteSpace='pre-line';}if(!items.length)root.textContent='Nenhum lembrete pendente para hoje.';document.getElementById('ninja-day').classList.remove('hidden');}
+    function ninjaDay(){const root=document.getElementById('ninja-day-content');root.replaceChildren();const now=new Date(),end=new Date();end.setHours(23,59,59,999);const items=[...orders,...localPreSales].filter(o=>!o.deleted_at&&user&&o.user_id===user.id&&o.status==='Pendente'&&o.proximo_alarme&&new Date(o.proximo_alarme)<=end).sort((a,b)=>new Date(a.proximo_alarme)-new Date(b.proximo_alarme));for(const o of items){const b=ninjaButton(root,(new Date(o.proximo_alarme)<now?'Atrasado • ':'')+new Date(o.proximo_alarme).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' — '+ninjaReminderLine(o),()=>{document.getElementById('ninja-day').classList.add('hidden');switchTab(o._isPre?'pre':'pos');openEditOrderModal(o.id);});b.style.whiteSpace='pre-line';}if(!items.length)root.textContent='Nenhum lembrete pendente para hoje.';document.getElementById('ninja-day').classList.remove('hidden');}
     async function ninjaPause(){const val=await ninjaPopup({title:'Modo pausa',desc:'Minutos de pausa (0 para retomar). Os horários não serão alterados.',type:'prompt',defaultValue:'30'});if(val===null)return;const m=Number(val);if(!Number.isFinite(m)||m<0||m>480)return ninjaToast('Escolha de 0 a 480 minutos.');ninjaPauseUntil=Date.now()+m*60000;if(isAlarmRinging){for(const o of lastDueItems)triggeredAlarmIds.delete(String(o.id));stopAlarmRinging();}ninjaToast(m?'Pausa por '+m+' min':'Alarmes retomados');syncRealTimeAlarms();}
     async function ninjaSettings(){const v=await ninjaPopup({title:'Reincidência',desc:'Minutos até o “Esqueceu né?”',type:'prompt',defaultValue:String(ninjaPrefs.forgot)});if(v===null)return;const n=Number(v);if(!Number.isInteger(n)||n<1||n>1440)return ninjaToast('Informe 1 a 1440 minutos.');ninjaPrefs.forgot=n;saveNinjaPrefs();scheduleExactNextAlarm();for(const [key,label] of [['lunch','Horário após almoço'],['morning','Início do expediente']]){const t=await ninjaPopup({title:label,desc:'Formato HH:MM',type:'prompt',defaultValue:ninjaPrefs[key]});if(t&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t))ninjaPrefs[key]=t;}saveNinjaPrefs();ninjaToast('Preferências salvas');}
     async function ninjaHealth(){let connection='Não verificada';try{const {error}=await sb.from('pedidos').select('id').limit(1);connection=error?'Falha: '+error.message:'OK';}catch{connection='Falha';}ninjaPopup({title:'Saúde dos alarmes',desc:['Supabase: '+connection,'Notificações: '+(window.Notification?.permission||'indisponível'),'Som: '+(audioOn?'habilitado':'silenciado'),'Pausa: '+(Date.now()<ninjaPauseUntil?'ativa':'inativa'),'Popup: use o botão Popup para testar','Mantenha o navegador aberto.'].join('\n')});}
@@ -2617,6 +2574,23 @@
     function ninjaVisualOpen(){ninjaVisualApply();document.getElementById('ninja-visual').classList.remove('hidden');}
     function ninjaCollapse(){localStorage.setItem('ninja_collapsed',document.body.classList.contains('ninja-collapsed')?'0':'1');ninjaVisualApply();}
     document.querySelectorAll('.sidebar .side-item').forEach((b,i)=>{b.dataset.icon=['▣','🛒','☕','⚙','♡'][i]||'•';b.title=b.textContent.trim();b.setAttribute('aria-label',b.title);});
+    function ninjaSilence(){isAlarmRinging=false;ninjaRingingItems=[];if(alarmLoopInterval){clearInterval(alarmLoopInterval);alarmLoopInterval=null;}if(activeCustomAudioObj){activeCustomAudioObj.pause();activeCustomAudioObj.currentTime=0;}document.getElementById('alarm-ring-modal').classList.add('hidden');closeFloatingAlarmPopup();}
+    async function ninjaWrite(id,isPre,patch,message){
+      const key=String(id);if(!user||ninjaPendingWrites.has(key))return false;
+      const o=(isPre?localPreSales:[...orders,...ninjaTrashCloud]).find(x=>String(x.id)===key);
+      if(!o||o.user_id!==user.id)return false;
+      ninjaPendingWrites.add(key);++ninjaLoadEpoch;
+      try{
+        let saved;
+        if(isPre){saved={...o,...patch};const next=localPreSales.map(x=>String(x.id)===key?saved:x);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));localPreSales=next;}
+        else{const {data,error}=await sb.from('pedidos').update(patch).eq('id',id).eq('user_id',user.id).select('*').single();if(error||!data)throw Error(error?.message||'Registro não confirmado');saved=data;++ninjaLoadEpoch;orders=orders.filter(x=>String(x.id)!==key);ninjaTrashCloud=ninjaTrashCloud.filter(x=>String(x.id)!==key);(saved.deleted_at?ninjaTrashCloud:orders).push(saved);}
+        triggeredAlarmIds.delete(key);delete stoppedAlarmTracking[key];
+        if(ninjaRingingItems.some(x=>String(x.id)===key)){for(const x of ninjaRingingItems)if(String(x.id)!==key)triggeredAlarmIds.delete(String(x.id));ninjaSilence();}
+        if(message)ninjaToast(message);return true;
+      }catch(e){ninjaToast('Não foi possível salvar: '+e.message);return false;}
+      finally{ninjaPendingWrites.delete(key);render();syncRealTimeAlarms();}
+    }
+    function ninjaTrashOpen(){const root=document.getElementById('ninja-trash-content');root.replaceChildren();const items=[...ninjaTrashCloud,...localPreSales.filter(x=>x.deleted_at)].filter(x=>user&&x.user_id===user.id).sort((a,b)=>new Date(b.deleted_at)-new Date(a.deleted_at));if(!items.length)root.textContent='Nenhum pedido na lixeira.';for(const o of items){const row=document.createElement('div');row.className='card';const t=document.createElement('div');t.textContent=(o.numero_pedido||'')+' • '+(o.nome_cliente||'')+' — '+new Date(o.deleted_at).toLocaleString('pt-BR');row.append(t);const note=document.createElement('p');note.textContent=o.anotacoes||'';row.append(note);ninjaButton(row,'Restaurar',async()=>{if(await ninjaWrite(o.id,!!o._isPre,{deleted_at:null,proximo_alarme:null},'Pedido restaurado — configure um novo horário'))ninjaTrashOpen();});root.append(row);}document.getElementById('ninja-trash').classList.remove('hidden');}
     ninjaVisualApply();
     renderCustomQuickReplies();
     start();
